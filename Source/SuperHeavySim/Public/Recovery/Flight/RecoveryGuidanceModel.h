@@ -96,6 +96,8 @@ struct FRecoveryGuidanceState
     double SettledContactSeconds=0,CaptureErrorAtLatch=0,CaptureSpeedAtLatch=0,CaptureTiltAtLatch=0;
     double CaptureHeadingAtLatch=0,CaptureLugAtLatch=0;
     FVector LatchPositionM=FVector::ZeroVector;
+    // Integral of the measured across-rail fitting offset during capture (m*s).
+    double CrossRailIntegralMS=0;
     // Onboard estimate minus solver truth; guidance only reads the estimate.
     double NavigationPositionErrorM=0,PeakNavigationPositionErrorM=0,PeakNavigationVelocityErrorMps=0;
     bool bFlightStarted=false,bHotStageIgnition=false,bSeparationRequested=false,bContactShutdown=false;
@@ -128,6 +130,10 @@ private:
     void SelectAlternate(const FRecoveryDynamicsState& Dynamics);
     void GuideAlternate(const FRecoveryDynamicsState& Dynamics,double Dt,FVector& ForceAccel,FVector& TargetUp);
     FVector WindAt(double Height) const;
+    // Integral gain stays below the product of the proportional and derivative
+    // gains (0.06 x 0.35) so the third-order capture loop remains stable.
+    static constexpr double CrossRailIntegralGain=.008,CrossRailIntegralLimitMps2=.1;
+    FVector CrossRailIntegralAcceleration() const;
     void Transition(ERecoveryPhase Phase,ERecoveryGuidanceReason Reason);
     void Fail(ERecoveryGuidanceReason Reason);
     void Guide(const FRecoveryDynamicsState& Dynamics,const FRecoveryDynamicsCommand& External,double Dt);

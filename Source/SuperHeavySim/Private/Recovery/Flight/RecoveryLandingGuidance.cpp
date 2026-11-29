@@ -2,6 +2,12 @@
 #include "Recovery/Flight/RecoveryRailSupport.h"
 #include "Recovery/Shared/FlightGeometry.h"
 
+FVector FRecoveryGuidanceModel::CrossRailIntegralAcceleration() const
+{
+    // Tower-local +Y offset of the fittings requires acceleration toward -Y.
+    return Config.TowerRotation.RotateVector(FVector(0,-CrossRailIntegralGain*State.CrossRailIntegralMS,0));
+}
+
 void FRecoveryGuidanceModel::GuideLanding(const FRecoveryDynamicsState& Dynamics,const FRecoveryDynamicsCommand& External,
     double Dt,FVector& ForceAccel,FVector& TargetUp)
 {
@@ -91,7 +97,7 @@ void FRecoveryGuidanceModel::GuideLanding(const FRecoveryDynamicsState& Dynamics
         // All gains act in tower coordinates, independently of compass heading.
         const FVector Feedback=Config.TowerRotation.RotateVector(
             Config.TowerRotation.UnrotateVector(PositionError)*FVector(.06,.06,.4)+
-            Config.TowerRotation.UnrotateVector(VelocityError)*FVector(.35,.35,1.2));
+            Config.TowerRotation.UnrotateVector(VelocityError)*FVector(.35,.35,1.2))+CrossRailIntegralAcceleration();
         FVector Net=Plan.AccelerationAt(T)+Feedback;
         const double ValveLead=FMath::Min(Config.Engines.OpeningTimeConstantS,Plan.HorizonS*.25);
         Net.Z=Plan.AccelerationAt(FMath::Min(T+ValveLead,Plan.HorizonS)).Z+Feedback.Z;
@@ -142,7 +148,7 @@ void FRecoveryGuidanceModel::GuideLanding(const FRecoveryDynamicsState& Dynamics
             // Velocity feedback alone follows it late and overshoots the rails.
             return -Slope*Velocity+.65*(Desired-Velocity);
         };
-        FVector Net(ClosingAcceleration(Error.X,N.VelocityMps.X),ClosingAcceleration(Error.Y,N.VelocityMps.Y),0);
+        FVector Net=FVector(ClosingAcceleration(Error.X,N.VelocityMps.X),ClosingAcceleration(Error.Y,N.VelocityMps.Y),0)+CrossRailIntegralAcceleration();
         Net.Z=FMath::Clamp((DesiredVz-N.VelocityMps.Z)*.8,-4.,FMath::Min(Config.LandingDecelerationMps2,LandingThrust/N.MassKg-N.Gravity+Dynamics.AeroForceN.Z/N.MassKg));
         ForceAccel=Net-Dynamics.AeroForceN/N.MassKg+FVector(0,0,N.Gravity);
         ForceAccel.Z=FMath::Max(N.Gravity*.5,ForceAccel.Z);
@@ -199,6 +205,13 @@ void FRecoveryGuidanceModel::GuideLanding(const FRecoveryDynamicsState& Dynamics
         // Retain hull clearance while leaving both fittings over the rails.
         // The slower transverse arrival needs 12 cm of settling reserve.
         const double SafeGap=4.5/FMath::Max(.1,Up.Z)+.55+FMath::Max3(Across,LowerAcross,UpperAcross)+.12;
+        // Proportional fitting feedback leaves a steady across-rail offset under an
+        // unmodelled side force (residual crosswind, aero mismatch). Integrate the
+        // measured fitting offset while holding over the rails until thrust is cut.
+        // Integrating during the approach winds up on transient offsets.
+        if(!State.bContactShutdown && Height<5 && Across<1.5 && N.VelocityMps.Size()<1)
+            State.CrossRailIntegralMS=FMath::Clamp(State.CrossRailIntegralMS+RailOffset.Y*Dt,
+                -CrossRailIntegralLimitMps2/CrossRailIntegralGain,CrossRailIntegralLimitMps2/CrossRailIntegralGain);
         // Loaded rails must not withdraw in response to the initial settling
         // motion. Hold their command during weight transfer and support.
         if(!State.bContactShutdown && External.SupportContactCount==0)

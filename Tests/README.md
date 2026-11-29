@@ -52,7 +52,9 @@ headless flight draws seeded dispersions (wind, dry mass, thrust, Isp, aerodynam
 coefficients, Starship loading, temperature and navigation noise) through
 `-RecoveryDispersionSeed=N`. It writes `<Prefix>-<Scenario>-campaign.json` with the
 capture rate, margin percentiles and every failure's seed and draw. Rerun one seed
-to reproduce a failure. `-MinimumSuccessRate` turns the rate into a gate.
+to reproduce a failure. `-MinimumSuccessRate` turns the rate into a gate. Compare
+campaigns with the same scenario, seeds and run count; small guidance changes can
+move individual seeds both ways.
 
 ```powershell
 ./Tests/Unreal/Flight/test_dispersion_campaign.ps1 -Runs 100 -Scenario Crosswind -Parallel 4

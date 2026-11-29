@@ -65,7 +65,10 @@ Terminal descent follows a retained, sampled quintic reference with an optional
 sixth-order crossrange correction, aerodynamic
 inversion, valve anticipation and an angular-rate demand to the physical moment
 controller. Fitting load transfer holds the current rail command and waits for
-linear/angular settling before declaring support secured. This remains an
+linear/angular settling before declaring support secured. While holding within
+5 m of the rails, a bounded integral of the measured across-rail fitting offset
+(gain 0.008 s⁻³, at most 0.1 m/s²) removes the steady offset an unmodelled side
+force leaves under proportional feedback; it is not used during the approach. This remains an
 estimated point-mass planner, not an optimal six-degree-of-freedom solver.
 
 Boostback and entry now reserve braking distance ahead of the arm opening,
