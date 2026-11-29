@@ -7,6 +7,7 @@ param(
     [ValidateSet('Nominal','Crosswind','Offset')][string]$Scenario='Nominal',
     [ValidateRange(1,16)][int]$Parallel=3,
     [ValidateRange(0,1)][double]$MinimumSuccessRate=0,
+    [ValidateRange(60,7200)][int]$RunTimeoutSeconds=900,
     [string]$EngineRoot='D:/Engines/UE_5.8',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Prefix='Dispersion'
 )
@@ -20,26 +21,35 @@ Write-RecoveryBuildEvidence -Root $root -Destination "$saved/$Prefix-source.json
 $started=Get-Date
 $seeds=$FirstSeed..($FirstSeed+$Runs-1)
 $running=[System.Collections.Generic.List[System.Diagnostics.Process]]::new()
-foreach($seed in $seeds){
-    while($running.Count -ge $Parallel){
-        # Only live flights are kept, so each poll checks at most -Parallel processes.
+function Update-RunningFlights([int]$Limit){
+    # Only live flights are kept; a flight past the wall-clock limit is killed and
+    # later reported as a run without a fresh report.
+    while($running.Count -ge $Limit){
         Start-Sleep -Milliseconds 250
+        foreach($p in @($running)){ if(!$p.HasExited -and ((Get-Date)-$p.StartTime).TotalSeconds -gt $RunTimeoutSeconds){ $p.Kill($true) } }
         [void]$running.RemoveAll([Predicate[System.Diagnostics.Process]]{ param($p) $p.HasExited })
     }
+}
+foreach($seed in $seeds){
+    Update-RunningFlights $Parallel
     $name="${Prefix}_${Scenario}_$seed"
     $arguments=@("`"$root/SuperHeavySim.uproject`"",'/Game/Starbase/Maps/L_RecoveryLab','-game','-nullrhi','-unattended','-UseFixedTimeStep','-FPS=60',
         '-RecoveryAutoExit','-RecoveryPhysicsAudit',"-RecoveryScenario=$Scenario","-RecoveryDispersionSeed=$seed","-RecoveryReportName=$name",
         '-nosplash','-DisablePython','-SCCProvider=None',"-abslog=`"$saved/$name.log`"")
     $running.Add((Start-Process -FilePath $engine -ArgumentList $arguments -PassThru -WindowStyle Hidden))
 }
-if($running.Count){ $running | Wait-Process }
+Update-RunningFlights 1
 $reports=foreach($seed in $seeds){
     $file=Join-Path $saved "${Prefix}_${Scenario}_$seed.json"
     if(!(Test-Path $file) -or (Get-Item $file).LastWriteTime -lt $started){
         [pscustomobject]@{seed=$seed;success=$false;reason='No fresh report'}
     } else {
         $r=Get-Content -Raw $file | ConvertFrom-Json
-        [pscustomobject]@{seed=$seed;success=[bool]($r.success -and $r.physical_capture -and $r.dispersion_seed -eq $seed);reason=$r.reason;
+        # Same capture acceptance as the return matrix, apart from solver-cadence checks.
+        $accepted=$r.success -and $r.dispersion_seed -eq $seed -and (Test-RecoveryGentleContact -Report $r) -and
+            (Test-RecoveryFrontApproach -Report $r) -and $r.structural_contacts -eq 0 -and
+            $r.tower_broken_rail_mask -eq 0 -and $r.tower_broken_hinge_mask -eq 0
+        [pscustomobject]@{seed=$seed;success=[bool]$accepted;reason=$r.reason;
             capture_error_m=$r.capture_error_m;propellant_remaining_kg=$r.propellant_remaining_kg;return_max_q_pa=$r.return_max_q_pa;
             ascent_max_q_pa=$r.ascent_max_q_pa;navigation_peak_position_error_m=$r.navigation_peak_position_error_m;
             landing_ignition_altitude_m=$r.landing_ignition_altitude_m;alternate_recovery=$r.alternate_recovery;water_contact=$r.water_contact;
@@ -47,7 +57,8 @@ $reports=foreach($seed in $seeds){
             thrust_scale=$r.dispersion_thrust_scale;drag_scale=$r.dispersion_drag_scale}
     }
 }
-function Get-Percentiles([double[]]$Values){
+function Get-Percentiles([object[]]$Values){
+    $Values=@($Values | Where-Object { $null -ne $_ } | ForEach-Object { [double]$_ })
     if($Values.Count -eq 0){return $null}
     $sorted=$Values | Sort-Object
     $at={param($p) $sorted[[math]::Min($sorted.Count-1,[math]::Floor($p*($sorted.Count-1)+0.5))]}

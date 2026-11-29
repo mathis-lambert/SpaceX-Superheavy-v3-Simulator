@@ -15,9 +15,13 @@ void ASuperHeavyRecoveryDirector::InitializeDynamics()
     Configuration.TowerRotation=Tower->GetActorQuat();Configuration.TowerHeightM=Tower->TowerHeightM;
     Configuration.TowerWorldM=Tower->GetActorLocation()/100.;
     GuidanceConfiguration=Configuration;
+    auto Believed=URecoveryPhysicsComponent::BuildGuidanceConfiguration(*GuidanceProfile);
+    Believed.CaptureWorldM=CaptureWorldM;Believed.LaunchWorldM=LaunchWorldM;
+    Believed.TowerRotation=Configuration.TowerRotation;Believed.TowerHeightM=Configuration.TowerHeightM;
+    Believed.TowerWorldM=Configuration.TowerWorldM;
     GuidanceState=FRecoveryGuidanceState();ConsumedGuidanceEvents=0;
     UpperStageState=FRecoveryUpperStageState();
-    PhysicsModel->InitializeMission(Configuration,Engines,PropellantKg,RcsPropellantKg,
+    PhysicsModel->InitializeMission(Configuration,Believed,Engines,PropellantKg,RcsPropellantKg,
         URecoveryPhysicsComponent::BuildUpperStageConfiguration(*RuntimeProfile),MissionGeneration);
     AppliedForces.Reset();NavigationErrors=FRecoveryNavigationErrors();
     DynamicsCommand=FRecoveryDynamicsCommand();

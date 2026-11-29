@@ -20,7 +20,8 @@ public:
     static FRecoveryDynamicsConfiguration BuildConfiguration(const USuperHeavyRecoveryProfile& Profile);
     static FRecoveryGuidanceConfiguration BuildGuidanceConfiguration(const USuperHeavyRecoveryProfile& Profile);
     static FRecoveryUpperStageConfiguration BuildUpperStageConfiguration(const USuperHeavyRecoveryProfile& Profile);
-    void InitializeMission(const FRecoveryGuidanceConfiguration& Configuration,const TArray<FRecoveryEngineState>& Geometry,
+    void InitializeMission(const FRecoveryGuidanceConfiguration& Configuration,const FRecoveryGuidanceConfiguration& Guidance,
+        const TArray<FRecoveryEngineState>& Geometry,
         double FuelKg,double RcsFuelKg,const FRecoveryUpperStageConfiguration& UpperStage,uint32 Generation);
     void Submit(UPrimitiveComponent& Body,UPrimitiveComponent* UpperStage,ASuperHeavyLaunchTower& Tower,const FRecoveryDynamicsCommand& Command);
     bool Consume(FRecoveryDynamicsState& State,FRecoveryGuidanceState& Guidance,FRecoveryUpperStageState& UpperStage,

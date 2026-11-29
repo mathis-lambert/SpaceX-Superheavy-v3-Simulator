@@ -63,7 +63,9 @@ Landing-burn ignition keeps a 300 m altitude margin beyond the predicted stoppin
 distance. Seeded dispersion campaigns compared 80, 200, 300, 400 and 600 m: too
 late an ignition leaves the terminal planner infeasible and the vehicle reaches
 the capture handover too fast; 300-400 m gave the highest capture rate, and 300 m
-uses less propellant. Rerun the campaign when ignition or terminal guidance changes.
+uses less propellant. That comparison ran while guidance still knew each dispersed
+parameter; guidance now flies the undispersed profile, so absolute capture rates are
+lower and the margin should be re-evaluated together with model-error robustness.
 
 Landing guidance uses separate switch-down/switch-up thresholds for the three- and thirteen-engine groups. This prevents consecutive-frame command chatter near one thrust threshold. It does not add thrust or constrain the body. Hardware restart counts, settling requirements and minimum stable operating duration still need a calibrated model.
 

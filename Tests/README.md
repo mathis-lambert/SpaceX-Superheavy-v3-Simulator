@@ -50,7 +50,11 @@ They retain their current report contracts and are not Gauntlet tests.
 `Unreal/Flight/test_dispersion_campaign.ps1` runs a Monte Carlo campaign: each
 headless flight draws seeded dispersions (wind, dry mass, thrust, Isp, aerodynamic
 coefficients, Starship loading, temperature and navigation noise) through
-`-RecoveryDispersionSeed=N`. It writes `<Prefix>-<Scenario>-campaign.json` with the
+`-RecoveryDispersionSeed=N`. Dispersions change only the physical truth: guidance
+flies the undispersed scenario profile, so model error is a real unknown. A run
+counts as captured with the return matrix's acceptance (guidance success, gentle
+contact, front approach, no structural contact or tower damage); `-RunTimeoutSeconds`
+kills a hung flight. It writes `<Prefix>-<Scenario>-campaign.json` with the
 capture rate, margin percentiles and every failure's seed and draw. Rerun one seed
 to reproduce a failure. `-MinimumSuccessRate` turns the rate into a gate. Compare
 campaigns with the same scenario, seeds and run count; small guidance changes can

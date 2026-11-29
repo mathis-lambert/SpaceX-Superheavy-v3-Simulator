@@ -212,6 +212,8 @@ void FRecoveryGuidanceModel::GuideLanding(const FRecoveryDynamicsState& Dynamics
         if(!State.bContactShutdown && Height<5 && Across<1.5 && N.VelocityMps.Size()<1)
             State.CrossRailIntegralMS=FMath::Clamp(State.CrossRailIntegralMS+RailOffset.Y*Dt,
                 -CrossRailIntegralLimitMps2/CrossRailIntegralGain,CrossRailIntegralLimitMps2/CrossRailIntegralGain);
+        // A departure from the hold (go-around, large offset) must not carry a stale bias.
+        else if(!State.bContactShutdown && (Height>10 || Across>3))State.CrossRailIntegralMS=0;
         // Loaded rails must not withdraw in response to the initial settling
         // motion. Hold their command during weight transfer and support.
         if(!State.bContactShutdown && External.SupportContactCount==0)

@@ -20,7 +20,8 @@
 
 struct FRecoveryDynamicsSetup
 {
-    FRecoveryGuidanceConfiguration Configuration;
+    // Physical truth (forces, sensors) and the nominal model guidance believes.
+    FRecoveryGuidanceConfiguration Configuration,Guidance;
     FRecoveryUpperStageConfiguration UpperStage;
     TArray<FRecoveryEngineState> Geometry;
     double FuelKg=0,RcsFuelKg=0;
@@ -86,11 +87,11 @@ class FRecoveryPhysicsCallback : public Chaos::TSimCallbackObject<FRecoveryDynam
         Handle->AddForce((ForceN-Mass.MassKg*WorldGravityMps2)*100.);
         Handle->AddTorque(MomentNm*10000.);
     }
-    FRecoveryBodyKinematics EstimateBody(const FRecoveryBodyKinematics& Truth)
+    FRecoveryBodyKinematics EstimateBody(const FRecoveryBodyKinematics& Truth,double CentreFromBaseM)
     {
         // Chaos reports the body origin with centre-of-mass velocity. The filter
         // tracks the origin, so transport velocity there and back with the rigid-body field.
-        const FVector OriginFromCentre=-Truth.Rotation.GetUpVector()*(Model.GetState().Mass.CentreFromBaseM-FlightGeometry::BoosterBaseOffsetM);
+        const FVector OriginFromCentre=-Truth.Rotation.GetUpVector()*(CentreFromBaseM-FlightGeometry::BoosterBaseOffsetM);
         const FVector Transport=FVector::CrossProduct(Truth.AngularVelocityWorldRadS,OriginFromCentre);
         FRecoveryBodyKinematics Origin=Truth;Origin.VelocityMps+=Transport;
         FRecoveryBodyKinematics Estimate=Navigation.Step(Origin,GetDeltaTime_Internal());Estimate.VelocityMps-=Transport;
@@ -107,7 +108,7 @@ class FRecoveryPhysicsCallback : public Chaos::TSimCallbackObject<FRecoveryDynam
         {
             ActiveSetup=Input->Setup;
             Model.Reset(ActiveSetup->Configuration,ActiveSetup->Geometry,ActiveSetup->FuelKg,ActiveSetup->RcsFuelKg);
-            Guidance.Reset(ActiveSetup->Configuration);
+            Guidance.Reset(ActiveSetup->Guidance);
             UpperStage.Reset(ActiveSetup->UpperStage);
             Navigation.Reset(ActiveSetup->Configuration.NavigationSensors);
             RailSupport=FRecoveryRailSupport();
@@ -119,6 +120,7 @@ class FRecoveryPhysicsCallback : public Chaos::TSimCallbackObject<FRecoveryDynam
         // delivery and render-frame duration. This observation adds no force.
         Command.SupportContactCount=RailSupport.Count();
         auto* StageHandle=Input->UpperStageProxy?Input->UpperStageProxy->GetPhysicsThreadAPI():nullptr;
+        double CentreFromBaseM=Model.GetState().Mass.CentreFromBaseM;
         if(Command.bSeparated && StageHandle && !UpperStage.GetState().bSeparated)
         {
             const auto& Before=Model.GetState();
@@ -128,7 +130,7 @@ class FRecoveryPhysicsCallback : public Chaos::TSimCallbackObject<FRecoveryDynam
             // sample. Render interpolation never participates in the transfer.
             StageHandle->SetX(Split.UpperStage.OriginM*100.);StageHandle->SetR(Split.UpperStage.Rotation);
             StageHandle->SetV(Split.UpperStage.VelocityMps*100.);StageHandle->SetW(Split.UpperStage.AngularVelocityWorldRadS);
-            Handle->SetV(Split.Booster.VelocityMps*100.);Body=Split.Booster;
+            Handle->SetV(Split.Booster.VelocityMps*100.);Body=Split.Booster;CentreFromBaseM=BoosterMass.CentreFromBaseM;
             UpperStage.RecordSeparation(BoosterMass.MassKg,(StageHandle->V()/100.-Split.UpperStage.VelocityMps).Size(),
                 Split.LinearMomentumRelativeError,Split.AngularMomentumRelativeError);
         }
@@ -136,10 +138,11 @@ class FRecoveryPhysicsCallback : public Chaos::TSimCallbackObject<FRecoveryDynam
         Command.bSeparated=UpperStage.GetState().bSeparated;
         if(Input->Command.bExternalFlightFixture)Command.bSeparated=Input->Command.bSeparated;
         // Guidance reads the onboard estimate; the force model keeps solver truth.
-        Guidance.Step(EstimateBody(Body),Model.GetState(),Command,GetDeltaTime_Internal());
+        Guidance.Step(EstimateBody(Body,CentreFromBaseM),Model.GetState(),Command,GetDeltaTime_Internal());
         FRecoveryStagingLoad Staging;
         // Hot staging: the attached upper stage burns while guidance holds separation.
-        if(!UpperStage.GetState().bSeparated && Guidance.GetState().Phase==ERecoveryPhase::Separation)
+        const bool bHasUpperStage=ActiveSetup->Configuration.UpperStageMassKg>0;
+        if(bHasUpperStage && !UpperStage.GetState().bSeparated && Guidance.GetState().Phase==ERecoveryPhase::Separation)
             Staging.AttachedThrustN=UpperStage.StepAttached(GetDeltaTime_Internal());
         else if(UpperStage.GetState().bSeparated && StageHandle)
         {
@@ -150,8 +153,8 @@ class FRecoveryPhysicsCallback : public Chaos::TSimCallbackObject<FRecoveryDynam
             const double Gap=FVector::DotProduct(StageBase-Interface,StageUp);
             Staging.PlumeForceWorldN=-StageUp*RecoverySeparation::PlumeLoadN(UpperStage.GetState().ThrustN,Gap);
         }
-        Staging.AttachedUpperStageKg=UpperStage.GetState().Mass.MassKg;
-        Staging.bReleaseReady=UpperStage.IsHotStageReleaseReady();
+        Staging.AttachedUpperStageKg=bHasUpperStage?UpperStage.GetState().Mass.MassKg:0.;
+        Staging.bReleaseReady=!bHasUpperStage || UpperStage.IsHotStageReleaseReady();
         Model.SetStagingLoad(Staging);
         Model.Step(Body,Guidance.GetState().Command,GetDeltaTime_Internal());
         const auto& State=Model.GetState();
@@ -271,10 +274,10 @@ void URecoveryPhysicsComponent::EndPlay(const EEndPlayReason::Type Reason)
     Super::EndPlay(Reason);
 }
 void URecoveryPhysicsComponent::InitializeMission(const FRecoveryGuidanceConfiguration& Configuration,
-    const TArray<FRecoveryEngineState>& Geometry,double FuelKg,double RcsFuelKg,const FRecoveryUpperStageConfiguration& UpperStage,uint32 Generation)
+    const FRecoveryGuidanceConfiguration& Guidance,const TArray<FRecoveryEngineState>& Geometry,double FuelKg,double RcsFuelKg,const FRecoveryUpperStageConfiguration& UpperStage,uint32 Generation)
 {
     auto Next=MakeShared<FRecoveryDynamicsSetup,ESPMode::ThreadSafe>();
-    Next->Configuration=Configuration;Next->Geometry=Geometry;
+    Next->Configuration=Configuration;Next->Guidance=Guidance;Next->Geometry=Geometry;
     Next->UpperStage=UpperStage;
     Next->FuelKg=FuelKg;Next->RcsFuelKg=RcsFuelKg;Next->Generation=Generation;
     Setup=Next;

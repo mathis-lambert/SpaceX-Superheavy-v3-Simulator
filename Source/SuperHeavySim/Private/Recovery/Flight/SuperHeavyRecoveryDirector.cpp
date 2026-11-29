@@ -154,6 +154,7 @@ void ASuperHeavyRecoveryDirector::SelectScenario(int32 Index)
     ScenarioName=ScenarioIndex==1 ? TEXT("Crosswind") : ScenarioIndex==2 ? TEXT("Offset") : TEXT("Nominal");
     if(ScenarioIndex==1) RuntimeProfile->WindVelocityMps=FVector(0,14,0);
     if(ScenarioIndex==2) { RuntimeProfile->DryMassKg*=1.05; }
+    GuidanceProfile=DuplicateObject<USuperHeavyRecoveryProfile>(RuntimeProfile,this);
     Dispersion=FRecoveryDispersion();
     if(DispersionSeed>0){Dispersion=FRecoveryDispersion::Draw(DispersionSeed);Dispersion.Apply(*RuntimeProfile);}
     // One launch/catch axis. The mount is directly between the tower arms.
