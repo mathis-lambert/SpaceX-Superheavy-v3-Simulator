@@ -26,7 +26,12 @@ struct FRecoveryUpperStageState
 class FRecoveryUpperStageModel
 {
 public:
+    static constexpr int32 EngineCount=6;
+    // Hot-stage release waits until thrust exceeds this fraction of rated thrust.
+    static constexpr double ReleaseThrustFraction=.6;
     void Reset(const FRecoveryUpperStageConfiguration& Configuration);
+    double RatedThrustN() const { return EngineCount*Config.EngineThrustN; }
+    bool IsHotStageReleaseReady() const { return AttachedMeanThrustN>=ReleaseThrustFraction*RatedThrustN(); }
     void Step(const FRecoveryBodyKinematics& Body,double WindScale,double Dt);
     /** Hot-stage burn while still attached: valves and propellant only. Returns mean thrust. */
     double StepAttached(double Dt);
@@ -40,4 +45,6 @@ private:
     double AdvanceEngines(double Dt);
     FRecoveryUpperStageConfiguration Config;
     FRecoveryUpperStageState State;
+    // Mean thrust delivered over the last attached hot-staging step.
+    double AttachedMeanThrustN=0;
 };

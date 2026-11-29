@@ -13,7 +13,7 @@ struct FRecoveryDynamicsConfiguration
 {
     TSharedPtr<const FRecoveryWaterMap,ESPMode::ThreadSafe> WaterMap;
     FRecoveryEngineParameters Engines;
-    double DryMassKg=0,UpperStageMassKg=0,UpperStageEngineThrustN=0,MixtureRatio=0,OxygenDensityKgM3=0,MethaneDensityKgM3=0;
+    double DryMassKg=0,UpperStageMassKg=0,MixtureRatio=0,OxygenDensityKgM3=0,MethaneDensityKgM3=0;
     double OxygenTankBottomM=0,MethaneTankBottomM=0;
     double EngineThrustN=0,SpecificImpulseSeaLevelS=0,SpecificImpulseVacuumS=0;
     double ReactionControlTorqueNm=0,ReactionValveTimeConstantS=0;
@@ -70,9 +70,10 @@ struct FRecoveryDynamicsState
     double PeakEngineForceRatio=0,PeakGimbalDeg=0;
     double MinimumStepS=TNumericLimits<double>::Max(),MaximumStepS=0;
     double SubmergedVolumeM3=0;
-    // Hot staging: attached upper-stage thrust and its later exhaust load on the interstage.
-    double UpperStageBurnedKg=0,AttachedUpperStageThrustN=0,StagePlumeLoadN=0;
+    // Hot staging: attached upper-stage mass, its release readiness and the later plume load.
+    double AttachedUpperStageKg=0,StagePlumeLoadN=0;
     double HotStageAttachedSeconds=0,PeakStagePlumeLoadN=0;
+    bool bHotStageReleaseReady=false;
     bool bWaterContact=false;
     uint64 Steps=0;
 };
@@ -80,8 +81,8 @@ struct FRecoveryDynamicsState
 /** Upper-stage loads the solver adapter resolves for the booster's next step. */
 struct FRecoveryStagingLoad
 {
-    double UpperStageBurnedKg=0;
-    double AttachedThrustN=0;
+    double AttachedUpperStageKg=0,AttachedThrustN=0;
+    bool bReleaseReady=false;
     FVector PlumeForceWorldN=FVector::ZeroVector;
 };
 
@@ -92,7 +93,7 @@ public:
     void Reset(const FRecoveryDynamicsConfiguration& Configuration,const TArray<FRecoveryEngineState>& EngineGeometry,
         double PropellantKg,double RcsPropellantKg);
     void Step(const FRecoveryBodyKinematics& Body,const FRecoveryDynamicsCommand& Command,double Dt);
-    void SetStagingLoad(const FRecoveryStagingLoad& Load) { Staging=Load;State.UpperStageBurnedKg=Load.UpperStageBurnedKg; }
+    void SetStagingLoad(const FRecoveryStagingLoad& Load) { Staging=Load; }
     const FRecoveryDynamicsState& GetState() const { return State; }
 private:
     FRecoveryDynamicsConfiguration Config;

@@ -11,6 +11,12 @@ namespace RecoveryAtmosphere
             FMath::Exp(-FMath::Max(0.,Height-10000.)/18000.);
     }
     // US Standard Atmosphere 1976 to 86 km geometric; exponential continuation above.
+    /** Inverse-square gravity magnitude at a geometric altitude. */
+    inline double GravityMps2(double AltitudeM)
+    {
+        const double H=FMath::Max(0.,AltitudeM);
+        return G0*FMath::Square(EarthRadiusM/(EarthRadiusM+H));
+    }
     inline FState Sample(double AltitudeM,double TemperatureOffset=0)
     {
         const double H=FMath::Max(0.,AltitudeM),Z=EarthRadiusM*H/(EarthRadiusM+H);
@@ -22,6 +28,6 @@ namespace RecoveryAtmosphere
         const double T=Temps[I]+Lapse[I]*(Z-Heights[I]);
         const double P=Pressures[I]*(Lapse[I]==0 ? FMath::Exp(-G0*(Z-Heights[I])/(287.05287*T)) : FMath::Pow(Temps[I]/T,G0/(287.05287*Lapse[I])));
         const double ActualT=T+TemperatureOffset*FMath::Exp(-H/11000.);
-        return {P/(287.05287*ActualT),P,ActualT,FMath::Sqrt(1.4*287.05287*ActualT),G0*FMath::Square(EarthRadiusM/(EarthRadiusM+H))};
+        return {P/(287.05287*ActualT),P,ActualT,FMath::Sqrt(1.4*287.05287*ActualT),GravityMps2(H)};
     }
 }

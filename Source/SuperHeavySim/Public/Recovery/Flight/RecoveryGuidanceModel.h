@@ -49,7 +49,7 @@ struct FRecoveryNavigationState
 namespace RecoveryNavigation
 {
     FRecoveryNavigationState Evaluate(const FRecoveryGuidanceConfiguration& Config,const FRecoveryBodyKinematics& Body,
-        double FuelKg,double RcsFuelKg,bool Separated,double UpperStageBurnedKg,const FRecoveryFlightExperiment& Experiment);
+        double FuelKg,double RcsFuelKg,double AttachedUpperStageKg,const FRecoveryFlightExperiment& Experiment);
 }
 
 struct FRecoveryGuidanceState
@@ -98,9 +98,7 @@ struct FRecoveryGuidanceState
     FVector LatchPositionM=FVector::ZeroVector;
     // Integral of the measured across-rail fitting offset during capture (m*s).
     double CrossRailIntegralMS=0;
-    // Onboard estimate minus solver truth; guidance only reads the estimate.
-    double NavigationPositionErrorM=0,PeakNavigationPositionErrorM=0,PeakNavigationVelocityErrorMps=0;
-    bool bFlightStarted=false,bHotStageIgnition=false,bSeparationRequested=false,bContactShutdown=false;
+    bool bFlightStarted=false,bSeparationRequested=false,bContactShutdown=false;
     bool bUnpoweredViolation=false,bResultReady=false,bSuccess=false;
     ERecoveryGuidanceReason ResultReason=ERecoveryGuidanceReason::None;
     uint64 Steps=0;
@@ -122,9 +120,8 @@ private:
     double LandingPredictionClock=0;
     int32 LandingEngineGroup=13;
     FRecoveryBodyKinematics Body;
-    FRecoveryNavigationFilter NavigationFilter;
     FRecoveryFlightExperiment Experiment;
-    void Navigate(const FRecoveryDynamicsState& Dynamics,bool Separated,double Dt);
+    void Navigate(const FRecoveryDynamicsState& Dynamics,bool Separated);
     void AuditFrontApproach();
     void PredictBallistic();
     void SelectAlternate(const FRecoveryDynamicsState& Dynamics);

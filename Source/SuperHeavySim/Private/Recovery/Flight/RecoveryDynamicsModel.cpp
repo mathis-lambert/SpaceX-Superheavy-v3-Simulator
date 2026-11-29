@@ -6,13 +6,14 @@
 void FRecoveryDynamicsModel::Reset(const FRecoveryDynamicsConfiguration& Configuration,
     const TArray<FRecoveryEngineState>& EngineGeometry,double PropellantKg,double RcsPropellantKg)
 {
-    Config=Configuration;State=FRecoveryDynamicsState();Staging=FRecoveryStagingLoad();
+    Config=Configuration;State=FRecoveryDynamicsState();
+    Staging=FRecoveryStagingLoad();Staging.AttachedUpperStageKg=State.AttachedUpperStageKg=Config.UpperStageMassKg;
     State.Engines=EngineGeometry;
     for(auto& E:State.Engines){E.ThrustN=0;E.StepImpulseNs=0;E.StepForceBodyN=FVector::ZeroVector;E.DirectionBody=FVector::UpVector;}
     State.ReactionForcesBodyN.Init(FVector::ZeroVector,6);
     State.Forces.Reserve(48);
     State.PropellantKg=PropellantKg;State.RcsPropellantKg=RcsPropellantKg;
-    State.Mass=RecoveryMass::Booster(Config,PropellantKg,RcsPropellantKg,true);
+    State.Mass=RecoveryMass::Booster(Config,PropellantKg,RcsPropellantKg,State.AttachedUpperStageKg);
 }
 
 FVector FRecoveryDynamicsModel::WindAt(double Height,const FRecoveryDynamicsCommand& C) const
@@ -162,7 +163,7 @@ void FRecoveryDynamicsModel::Propulsion(const FRecoveryDynamicsCommand& C,double
     auto Step=RecoveryPropulsion::AdvanceEngines(State.Engines,Config.Engines,Request,State.PropellantKg,Dt);
     State.ThrustN=Step.DeliveredImpulseNs/Dt;
     State.PropellantKg=FMath::Max(0.,State.PropellantKg-Step.FuelUsedKg);State.MainFuelConsumedKg+=Step.FuelUsedKg;
-    State.Mass=RecoveryMass::Booster(Config,State.PropellantKg,State.RcsPropellantKg,!C.bSeparated,State.UpperStageBurnedKg);
+    State.Mass=RecoveryMass::Booster(Config,State.PropellantKg,State.RcsPropellantKg,State.AttachedUpperStageKg);
     State.Throttle=Step.AvailableThrustN>0?FMath::Clamp(State.ThrustN/Step.AvailableThrustN,0.,1.):0.;
     const FVector Moment=C.Phase<=ERecoveryPhase::Countdown || C.Phase>=ERecoveryPhase::Captured || C.bContactShutdown ? FVector::ZeroVector :
         AttitudeMoment(C,C.Phase>=ERecoveryPhase::LandingBurn?2.5:.65,C.Phase>=ERecoveryPhase::LandingBurn?3.2:1.6);
@@ -183,15 +184,15 @@ void FRecoveryDynamicsModel::Propulsion(const FRecoveryDynamicsCommand& C,double
 void FRecoveryDynamicsModel::StagingLoads(const FRecoveryDynamicsCommand& C,double Dt)
 {
     // The attached upper stage pushes the rigid stack through its interface; after
-    // the split its exhaust loads the booster's vented interstage.
+    // the split its exhaust loads the booster's vented interstage. The solver
+    // adapter supplies each load only in its own configuration.
     const FVector Interface=BaseM+State.Body.Rotation.GetUpVector()*FlightGeometry::UpperStageBaseHeightM;
-    State.AttachedUpperStageThrustN=C.bSeparated?0.:Staging.AttachedThrustN;
-    if(State.AttachedUpperStageThrustN>0)
+    if(Staging.AttachedThrustN>0)
     {
-        AddForce(ERecoveryForceKind::Staging,0,State.Body.Rotation.GetUpVector()*State.AttachedUpperStageThrustN,Interface);
+        AddForce(ERecoveryForceKind::Staging,0,State.Body.Rotation.GetUpVector()*Staging.AttachedThrustN,Interface);
         State.HotStageAttachedSeconds+=Dt;
     }
-    State.StagePlumeLoadN=C.bSeparated?Staging.PlumeForceWorldN.Size():0.;
+    State.StagePlumeLoadN=Staging.PlumeForceWorldN.Size();
     if(State.StagePlumeLoadN>0)AddForce(ERecoveryForceKind::Staging,1,Staging.PlumeForceWorldN,Interface);
     State.PeakStagePlumeLoadN=FMath::Max(State.PeakStagePlumeLoadN,State.StagePlumeLoadN);
 }
@@ -212,7 +213,9 @@ void FRecoveryDynamicsModel::Step(const FRecoveryBodyKinematics& Body,const FRec
     const FVector Relative=Body.VelocityMps-WindAt(Height,C);
     State.DynamicPressurePa=.5*Air.Density*Relative.SizeSquared();
     Condition(C,Dt);
-    State.Mass=RecoveryMass::Booster(Config,State.PropellantKg,State.RcsPropellantKg,!C.bSeparated,State.UpperStageBurnedKg);
+    State.AttachedUpperStageKg=C.bSeparated?0.:Staging.AttachedUpperStageKg;
+    State.bHotStageReleaseReady=!C.bSeparated && Staging.bReleaseReady;
+    State.Mass=RecoveryMass::Booster(Config,State.PropellantKg,State.RcsPropellantKg,State.AttachedUpperStageKg);
     State.SubmergedVolumeM3=RecoveryWaterContact::Apply(Body,State.Mass,FlightGeometry::BoosterBaseOffsetM,2,67,4.5,Config.WaterMap.Get(),Dt,State.Forces);
     State.bWaterContact|=State.SubmergedVolumeM3>.02;
     Propulsion(C,Dt);

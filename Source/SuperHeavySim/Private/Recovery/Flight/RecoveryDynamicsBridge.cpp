@@ -8,7 +8,7 @@
 void ASuperHeavyRecoveryDirector::InitializeDynamics()
 {
     DynamicsState=FRecoveryDynamicsState();
-    DynamicsState.Mass=RecoveryMass::Booster(*RuntimeProfile,PropellantKg,RcsPropellantKg,!bSeparated,UpperStageFuelConsumedKg);
+    DynamicsState.Mass=RecoveryMass::Booster(*RuntimeProfile,PropellantKg,RcsPropellantKg,AttachedUpperStageMassKg());
     DynamicsState.PropellantKg=PropellantKg;DynamicsState.RcsPropellantKg=RcsPropellantKg;
     auto Configuration=URecoveryPhysicsComponent::BuildGuidanceConfiguration(*RuntimeProfile);
     Configuration.CaptureWorldM=CaptureWorldM;Configuration.LaunchWorldM=LaunchWorldM;
@@ -19,7 +19,7 @@ void ASuperHeavyRecoveryDirector::InitializeDynamics()
     UpperStageState=FRecoveryUpperStageState();
     PhysicsModel->InitializeMission(Configuration,Engines,PropellantKg,RcsPropellantKg,
         URecoveryPhysicsComponent::BuildUpperStageConfiguration(*RuntimeProfile),MissionGeneration);
-    AppliedForces.Reset();
+    AppliedForces.Reset();NavigationErrors=FRecoveryNavigationErrors();
     DynamicsCommand=FRecoveryDynamicsCommand();
     UpdateNavigation();PrepareGroundCommand();SubmitDynamicsCommand();
 }
@@ -41,7 +41,7 @@ void ASuperHeavyRecoveryDirector::SubmitDynamicsCommand()
 
 void ASuperHeavyRecoveryDirector::ConsumeDynamicsState()
 {
-    if(!PhysicsModel->Consume(DynamicsState,GuidanceState,UpperStageState))return;
+    if(!PhysicsModel->Consume(DynamicsState,GuidanceState,UpperStageState,NavigationErrors))return;
     UpperStagePropellantKg=UpperStageState.PropellantKg;UpperStageThrustN=UpperStageState.ThrustN;
     UpperStageFuelConsumedKg=UpperStageState.FuelConsumedKg;
     if(UpperStageState.bSeparated)

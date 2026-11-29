@@ -23,7 +23,8 @@ public:
     void InitializeMission(const FRecoveryGuidanceConfiguration& Configuration,const TArray<FRecoveryEngineState>& Geometry,
         double FuelKg,double RcsFuelKg,const FRecoveryUpperStageConfiguration& UpperStage,uint32 Generation);
     void Submit(UPrimitiveComponent& Body,UPrimitiveComponent* UpperStage,ASuperHeavyLaunchTower& Tower,const FRecoveryDynamicsCommand& Command);
-    bool Consume(FRecoveryDynamicsState& State,FRecoveryGuidanceState& Guidance,FRecoveryUpperStageState& UpperStage);
+    bool Consume(FRecoveryDynamicsState& State,FRecoveryGuidanceState& Guidance,FRecoveryUpperStageState& UpperStage,
+        FRecoveryNavigationErrors& Navigation);
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     virtual void TickComponent(float Dt,ELevelTick Type,FActorComponentTickFunction* Fn) override;

@@ -42,6 +42,7 @@ struct FRecoveryDynamicsOutput : Chaos::FSimCallbackOutput
     FRecoveryDynamicsState State;
     FRecoveryGuidanceState Guidance;
     FRecoveryUpperStageState UpperStage;
+    FRecoveryNavigationErrors Navigation;
     uint32 Generation=0;
     void Reset() { Generation=0; } // Array storage is reused by the output pool.
 };
@@ -52,6 +53,7 @@ class FRecoveryPhysicsCallback : public Chaos::TSimCallbackObject<FRecoveryDynam
     FRecoveryDynamicsModel Model;
     FRecoveryGuidanceModel Guidance;
     FRecoveryUpperStageModel UpperStage;
+    FRecoveryNavigationFilter Navigation;
     FRecoveryRailSupport RailSupport;
     FRecoveryTowerState TowerState;
     TSharedPtr<const FRecoveryDynamicsSetup,ESPMode::ThreadSafe> ActiveSetup;
@@ -84,6 +86,16 @@ class FRecoveryPhysicsCallback : public Chaos::TSimCallbackObject<FRecoveryDynam
         Handle->AddForce((ForceN-Mass.MassKg*WorldGravityMps2)*100.);
         Handle->AddTorque(MomentNm*10000.);
     }
+    FRecoveryBodyKinematics EstimateBody(const FRecoveryBodyKinematics& Truth)
+    {
+        // Chaos reports the body origin with centre-of-mass velocity. The filter
+        // tracks the origin, so transport velocity there and back with the rigid-body field.
+        const FVector OriginFromCentre=-Truth.Rotation.GetUpVector()*(Model.GetState().Mass.CentreFromBaseM-FlightGeometry::BoosterBaseOffsetM);
+        const FVector Transport=FVector::CrossProduct(Truth.AngularVelocityWorldRadS,OriginFromCentre);
+        FRecoveryBodyKinematics Origin=Truth;Origin.VelocityMps+=Transport;
+        FRecoveryBodyKinematics Estimate=Navigation.Step(Origin,GetDeltaTime_Internal());Estimate.VelocityMps-=Transport;
+        return Estimate;
+    }
     virtual void OnPreSimulate_Internal() override
     {
         if(GetDeltaTime_Internal()<=0)return; // Paused/flush callbacks apply no cached load.
@@ -97,6 +109,7 @@ class FRecoveryPhysicsCallback : public Chaos::TSimCallbackObject<FRecoveryDynam
             Model.Reset(ActiveSetup->Configuration,ActiveSetup->Geometry,ActiveSetup->FuelKg,ActiveSetup->RcsFuelKg);
             Guidance.Reset(ActiveSetup->Configuration);
             UpperStage.Reset(ActiveSetup->UpperStage);
+            Navigation.Reset(ActiveSetup->Configuration.NavigationSensors);
             RailSupport=FRecoveryRailSupport();
             TowerState=FRecoveryTowerState();
         }
@@ -109,7 +122,7 @@ class FRecoveryPhysicsCallback : public Chaos::TSimCallbackObject<FRecoveryDynam
         if(Command.bSeparated && StageHandle && !UpperStage.GetState().bSeparated)
         {
             const auto& Before=Model.GetState();
-            const auto BoosterMass=RecoveryMass::Booster(ActiveSetup->Configuration,Before.PropellantKg,Before.RcsPropellantKg,false);
+            const auto BoosterMass=RecoveryMass::Booster(ActiveSetup->Configuration,Before.PropellantKg,Before.RcsPropellantKg,0.);
             const auto Split=RecoverySeparation::Split(Body,Before.Mass,BoosterMass,UpperStage.GetState().Mass);
             // Atomic mechanical separation: both initial states use this solver
             // sample. Render interpolation never participates in the transfer.
@@ -122,9 +135,11 @@ class FRecoveryPhysicsCallback : public Chaos::TSimCallbackObject<FRecoveryDynam
         // The guide acknowledges physical separation, not merely proxy creation.
         Command.bSeparated=UpperStage.GetState().bSeparated;
         if(Input->Command.bExternalFlightFixture)Command.bSeparated=Input->Command.bSeparated;
-        Guidance.Step(Body,Model.GetState(),Command,GetDeltaTime_Internal());
+        // Guidance reads the onboard estimate; the force model keeps solver truth.
+        Guidance.Step(EstimateBody(Body),Model.GetState(),Command,GetDeltaTime_Internal());
         FRecoveryStagingLoad Staging;
-        if(!UpperStage.GetState().bSeparated && Guidance.GetState().bHotStageIgnition)
+        // Hot staging: the attached upper stage burns while guidance holds separation.
+        if(!UpperStage.GetState().bSeparated && Guidance.GetState().Phase==ERecoveryPhase::Separation)
             Staging.AttachedThrustN=UpperStage.StepAttached(GetDeltaTime_Internal());
         else if(UpperStage.GetState().bSeparated && StageHandle)
         {
@@ -135,8 +150,8 @@ class FRecoveryPhysicsCallback : public Chaos::TSimCallbackObject<FRecoveryDynam
             const double Gap=FVector::DotProduct(StageBase-Interface,StageUp);
             Staging.PlumeForceWorldN=-StageUp*RecoverySeparation::PlumeLoadN(UpperStage.GetState().ThrustN,Gap);
         }
-        // Attached-stack accounting freezes at release; later burns belong to the free stage.
-        Staging.UpperStageBurnedKg=UpperStage.GetState().bSeparated?Model.GetState().UpperStageBurnedKg:UpperStage.GetState().FuelConsumedKg;
+        Staging.AttachedUpperStageKg=UpperStage.GetState().Mass.MassKg;
+        Staging.bReleaseReady=UpperStage.IsHotStageReleaseReady();
         Model.SetStagingLoad(Staging);
         Model.Step(Body,Guidance.GetState().Command,GetDeltaTime_Internal());
         const auto& State=Model.GetState();
@@ -151,7 +166,7 @@ class FRecoveryPhysicsCallback : public Chaos::TSimCallbackObject<FRecoveryDynam
                 ApplyLoads(StageHandle,StageBody,Stage.Mass,FlightGeometry::UpperStageCentreFromBaseM,Stage.Forces,Input->WorldGravityMps2);
             }
         auto& Output=GetProducerOutputData_Internal();
-        Output.State=State;Output.Guidance=Guidance.GetState();Output.UpperStage=UpperStage.GetState();Output.Generation=ActiveSetup->Generation;
+        Output.State=State;Output.Guidance=Guidance.GetState();Output.UpperStage=UpperStage.GetState();Output.Navigation=Navigation.GetErrors();Output.Generation=ActiveSetup->Generation;
         Output.State.RailSupport=RailSupport;
         Output.State.Tower=TowerState;
     }
@@ -285,12 +300,13 @@ void URecoveryPhysicsComponent::Submit(UPrimitiveComponent& Body,UPrimitiveCompo
     }
     Input->WorldGravityMps2=FVector(0,0,GetWorld()->GetGravityZ()/100.);
 }
-bool URecoveryPhysicsComponent::Consume(FRecoveryDynamicsState& State,FRecoveryGuidanceState& Guidance,FRecoveryUpperStageState& UpperStage)
+bool URecoveryPhysicsComponent::Consume(FRecoveryDynamicsState& State,FRecoveryGuidanceState& Guidance,FRecoveryUpperStageState& UpperStage,
+    FRecoveryNavigationErrors& Navigation)
 {
     bool Updated=false;
     if(Callback && Setup)
         while(auto Output=Callback->PopOutputData_External())
-            if(Output->Generation==Setup->Generation){State=Output->State;Guidance=Output->Guidance;UpperStage=Output->UpperStage;Updated=true;}
+            if(Output->Generation==Setup->Generation){State=Output->State;Guidance=Output->Guidance;UpperStage=Output->UpperStage;Navigation=Output->Navigation;Updated=true;}
     return Updated;
 }
 void URecoveryPhysicsComponent::TickComponent(float Dt,ELevelTick Type,FActorComponentTickFunction* Fn)
@@ -314,7 +330,7 @@ FRecoveryDynamicsConfiguration URecoveryPhysicsComponent::BuildConfiguration(con
     C.WaterMap=FRecoveryWaterMap::Load();
     C.Engines.MinimumThrottle=P.MinimumThrottle;C.Engines.OpeningTimeConstantS=P.ThrottleTimeConstant;
     C.Engines.ShutdownTimeS=P.EngineShutdownTimeS;C.Engines.MaximumGimbalDeg=P.MaxGimbalDeg;C.Engines.GimbalRateDegS=P.GimbalRateDegS;
-    C.DryMassKg=P.DryMassKg;C.UpperStageMassKg=P.UpperStageMassKg;C.UpperStageEngineThrustN=P.UpperStageEngineThrustN;C.MixtureRatio=P.MixtureRatio;
+    C.DryMassKg=P.DryMassKg;C.UpperStageMassKg=P.UpperStageMassKg;C.MixtureRatio=P.MixtureRatio;
     C.OxygenDensityKgM3=P.OxygenDensityKgM3;C.MethaneDensityKgM3=P.MethaneDensityKgM3;
     C.OxygenTankBottomM=P.OxygenTankBottomM;C.MethaneTankBottomM=P.MethaneTankBottomM;
     C.EngineThrustN=P.EngineThrustN;C.SpecificImpulseSeaLevelS=P.SpecificImpulseSeaLevelS;C.SpecificImpulseVacuumS=P.SpecificImpulseVacuumS;

@@ -5,6 +5,7 @@
 #include "Vehicle/SuperHeavyVehicleActor.h"
 #include "Components/ChildActorComponent.h"
 #include "Components/PrimitiveComponent.h"
+#include "Algo/Count.h"
 
 void ASuperHeavyRecoveryDirector::InitializePhysicalActuators()
 {
@@ -32,7 +33,7 @@ void ASuperHeavyRecoveryDirector::InitializePhysicalActuators()
             break;
         }
     }
-    // Hot staging keeps the centre engines plus the most nearly opposed inner-ring pair.
+    // Hot staging: the centre engines plus the most nearly opposed inner-ring pair.
     const auto InnerRing=[](const FRecoveryEngineState& E){return E.bGimballed && !E.bCentral;};
     const int32 First=Engines.IndexOfByPredicate(InnerRing);
     if(First!=INDEX_NONE)
@@ -44,12 +45,11 @@ void ASuperHeavyRecoveryDirector::InitializePhysicalActuators()
             const double Alignment=FVector2D::DotProduct(Reference,FVector2D(Engines[I].PositionFromBaseM).GetSafeNormal());
             if(Alignment<Best){Best=Alignment;Opposed=I;}
         }
-        Engines[First].bHotStage=Opposed!=INDEX_NONE;
-        if(Opposed!=INDEX_NONE)Engines[Opposed].bHotStage=true;
+        if(Opposed!=INDEX_NONE)Engines[First].bHotStage=Engines[Opposed].bHotStage=true;
     }
     ReactionForcesBodyN.Init(FVector::ZeroVector,6);
     UE_LOG(LogTemp,Display,TEXT("PHYSICAL_ENGINE_REGISTRY count=%d hot_stage=%d"),Engines.Num(),
-        Engines.FilterByPredicate([](const FRecoveryEngineState& E){return E.bCentral || E.bHotStage;}).Num());
+        Algo::CountIf(Engines,[](const FRecoveryEngineState& E){return E.bCentral || E.bHotStage;}));
 }
 
 void ASuperHeavyRecoveryDirector::SetFlightCommand(const FVector& ThrustAcceleration,const FVector& TargetUp)

@@ -12,7 +12,7 @@ namespace
         FVector P=FVector(0,0,500),V=FVector(0,0,0);
         void Advance(double Dt)
         {
-            const double G=RecoveryAtmosphere::Sample(FlightGeometry::AltitudeM(P*100.),0).Gravity;
+            const double G=RecoveryAtmosphere::GravityMps2(FlightGeometry::AltitudeM(P*100.));
             const FVector A=FVector(4,-2,28)+(FlightGeometry::EarthCenterCm()/100.-P).GetSafeNormal()*G;
             P+=V*Dt+A*(.5*Dt*Dt);V+=A*Dt;
         }
@@ -34,24 +34,20 @@ bool FRecoveryNavigationFilterTest::RunTest(const FString&)
     FRecoveryNavigationSensors Perfect;Perfect.GnssHorizontalSigmaM=Perfect.GnssVerticalSigmaM=Perfect.GnssVelocitySigmaMps=0;
     Perfect.AccelerometerNoiseMps2RtHz=Perfect.AccelerometerBiasMps2=0;
     auto Filter=Fly(Perfect,30,Estimate);
-    TestTrue(TEXT("Noise-free sensors reproduce the trajectory"),Filter.GetPeakPositionErrorM()<1.e-3);
+    TestTrue(TEXT("Noise-free sensors reproduce the trajectory"),Filter.GetErrors().PeakPositionM<1.e-3);
 
     FRecoveryNavigationSensors Inertial;Inertial.GnssRateHz=0;
     Filter=Fly(Inertial,30,Estimate);
-    TestTrue(TEXT("Accelerometer bias alone makes the estimate drift"),Filter.GetPositionErrorM()>.1);
+    TestTrue(TEXT("Accelerometer bias alone makes the estimate drift"),Filter.GetErrors().PositionM>.1);
 
     const FRecoveryNavigationSensors Defaults;
     Filter=Fly(Defaults,120,Estimate);
-    TestTrue(TEXT("GNSS updates bound position error to decimetres"),Filter.GetPeakPositionErrorM()<.2);
-    TestTrue(TEXT("GNSS updates bound velocity error"),Filter.GetPeakVelocityErrorMps()<.2);
+    TestTrue(TEXT("GNSS updates bound position error to decimetres"),Filter.GetErrors().PeakPositionM<.2);
+    TestTrue(TEXT("GNSS updates bound velocity error"),Filter.GetErrors().PeakVelocityMps<.2);
     FRecoveryBodyKinematics Repeat;Fly(Defaults,120,Repeat);
     TestTrue(TEXT("A seed reproduces the same sensor history"),Repeat.OriginM.Equals(Estimate.OriginM,0.) && Repeat.VelocityMps.Equals(Estimate.VelocityMps,0.));
     FRecoveryNavigationSensors Other=Defaults;Other.Seed=2;Fly(Other,120,Repeat);
     TestFalse(TEXT("A different seed draws different noise"),Repeat.OriginM.Equals(Estimate.OriginM,0.));
-
-    FRecoveryNavigationSensors Ideal;Ideal.bIdeal=true;
-    Filter=Fly(Ideal,5,Estimate);
-    TestEqual(TEXT("Ideal navigation reports no estimation error"),Filter.GetPeakPositionErrorM(),0.);
     return true;
 }
 #endif

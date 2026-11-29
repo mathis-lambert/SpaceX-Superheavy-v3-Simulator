@@ -10,8 +10,6 @@ bool FRecoveryGuidanceBatchTest::RunTest(const FString&)
     const auto* Profile=GetDefault<USuperHeavyRecoveryProfile>();
     auto Config=URecoveryPhysicsComponent::BuildGuidanceConfiguration(*Profile);
     Config.WindVelocityMps=FVector::ZeroVector;
-    // This fixture checks clock ownership against exact samples, not sensor noise.
-    Config.NavigationSensors.bIdeal=true;
     FRecoveryDynamicsState Dynamics;Dynamics.PropellantKg=Profile->PropellantMassKg;Dynamics.RcsPropellantKg=Profile->ReactionControlPropellantKg;
     FRecoveryDynamicsCommand External;External.Phase=ERecoveryPhase::Ascent;
     constexpr int32 PhysicsHz=120,Duration=15;
@@ -49,15 +47,15 @@ bool FRecoveryGuidanceEventsTest::RunTest(const FString&)
     const auto* Profile=GetDefault<USuperHeavyRecoveryProfile>();
     auto Config=URecoveryPhysicsComponent::BuildGuidanceConfiguration(*Profile);Config.WindVelocityMps=FVector::ZeroVector;
     FRecoveryDynamicsState Dynamics;Dynamics.PropellantKg=Config.LandingReserveKg+Config.BoostbackReserveKg-1;Dynamics.RcsPropellantKg=7000;
+    Dynamics.AttachedUpperStageKg=Config.UpperStageMassKg;
     FRecoveryBodyKinematics Body;Body.OriginM=FVector(0,0,25000+FlightGeometry::BoosterBaseOffsetM);Body.VelocityMps=FVector(0,0,200);
     FRecoveryDynamicsCommand External;External.Phase=ERecoveryPhase::Ascent;
     FRecoveryGuidanceModel Model;Model.Reset(Config);
     for(int32 I=0;I<480;++I)Model.Step(Body,Dynamics,External,1./120.);
-    TestTrue(TEXT("Fuel threshold ignites the attached upper stage"),Model.GetState().bHotStageIgnition);
     TestFalse(TEXT("Release waits for upper-stage thrust"),Model.GetState().bSeparationRequested);
     TestEqual(TEXT("Boostback waits for the independent body to exist"),Model.GetState().Phase,ERecoveryPhase::Separation);
     TestEqual(TEXT("Hot staging keeps five inner engines lit"),Model.GetState().Command.EngineCount,RecoveryActuators::HotStageEngineCount);
-    Dynamics.AttachedUpperStageThrustN=6*Config.UpperStageEngineThrustN;Model.Step(Body,Dynamics,External,1./120.);
+    Dynamics.bHotStageReleaseReady=true;Model.Step(Body,Dynamics,External,1./120.);
     TestTrue(TEXT("Established upper-stage thrust requests mechanical separation"),Model.GetState().bSeparationRequested);
     const auto Separation=Model.GetState().Events[0];
     TestEqual(TEXT("Event identifies the separation decision"),Separation.Reason,ERecoveryGuidanceReason::Separation);

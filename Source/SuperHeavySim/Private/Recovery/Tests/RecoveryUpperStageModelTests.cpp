@@ -66,8 +66,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRecoverySeparationTransferTest,"Recovery.Physi
 bool FRecoverySeparationTransferTest::RunTest(const FString&)
 {
     const auto& C=*GetDefault<USuperHeavyRecoveryProfile>();
-    const auto Before=RecoveryMass::Booster(C,480000,5000,true);
-    const auto Booster=RecoveryMass::Booster(C,480000,5000,false);
+    const auto Before=RecoveryMass::Booster(C,480000,5000,C.UpperStageMassKg);
+    const auto Booster=RecoveryMass::Booster(C,480000,5000,0.);
     const auto Stage=RecoveryMass::UpperStage(C.UpperStageMassKg);
     for(double Angle:{0.,.4,2.})
     {
@@ -95,22 +95,21 @@ bool FRecoveryHotStagingTest::RunTest(const FString&)
     FRecoveryUpperStageConfiguration Stage;Stage.DryMassKg=C.UpperStageDryMassKg;
     Stage.InitialFuelKg=C.UpperStageMassKg-C.UpperStageDryMassKg;Stage.EngineThrustN=C.UpperStageEngineThrustN;Stage.SpecificImpulseS=C.UpperStageIspS;
     FRecoveryUpperStageModel Model;Model.Reset(Stage);
-    double Seconds=0,Thrust=0;
-    while(Thrust<RecoverySeparation::HotStageReleaseThrustFraction*6*C.UpperStageEngineThrustN && Seconds<5)
-    {Thrust=Model.StepAttached(1./120.);Seconds+=1./120.;}
+    double Seconds=0;
+    while(!Model.IsHotStageReleaseReady() && Seconds<5){Model.StepAttached(1./120.);Seconds+=1./120.;}
     TestTrue(TEXT("Upper stage reaches release thrust within a second"),Seconds>.1 && Seconds<1.);
     const double Burned=Model.GetState().FuelConsumedKg;
     TestTrue(TEXT("Attached burn consumes upper-stage propellant"),Burned>100 && FMath::IsNearlyEqual(Model.GetState().Mass.MassKg,C.UpperStageMassKg-Burned,1.e-6));
     TestTrue(TEXT("Attached burn applies no free-body loads"),Model.GetState().Forces.IsEmpty());
     // The attached stack and the released pair account for the same mass.
-    const auto Before=RecoveryMass::Booster(C,480000,5000,true,Burned);
-    const auto Booster=RecoveryMass::Booster(C,480000,5000,false);
+    const auto Before=RecoveryMass::Booster(C,480000,5000,Model.GetState().Mass.MassKg);
+    const auto Booster=RecoveryMass::Booster(C,480000,5000,0.);
     TestTrue(TEXT("Stack mass removes hot-stage propellant"),FMath::IsNearlyEqual(Before.MassKg,Booster.MassKg+Model.GetState().Mass.MassKg,1.e-6));
     FRecoveryBodyKinematics Body;Body.OriginM=FVector(45000,6000,75000);Body.VelocityMps=FVector(1400,30,950);
     const auto Split=RecoverySeparation::Split(Body,Before,Booster,Model.GetState().Mass);
     TestTrue(TEXT("Hot-stage split conserves momentum"),Split.LinearMomentumRelativeError<1.e-12);
     // Exhaust load decays with the opening gap and vanishes beyond the cutoff.
-    const double Rated=6*C.UpperStageEngineThrustN;
+    const double Rated=Model.RatedThrustN();
     TestTrue(TEXT("Plume load at contact is the estimated fraction"),FMath::IsNearlyEqual(RecoverySeparation::PlumeLoadN(Rated,0),Rated*RecoverySeparation::PlumeLoadFraction));
     TestTrue(TEXT("Plume load decays with gap"),RecoverySeparation::PlumeLoadN(Rated,30)<RecoverySeparation::PlumeLoadN(Rated,10));
     TestEqual(TEXT("No plume load beyond the cutoff"),RecoverySeparation::PlumeLoadN(Rated,RecoverySeparation::PlumeCutoffGapM+1),0.);

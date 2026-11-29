@@ -142,6 +142,8 @@ private:
     void RecordExperiment(const TCHAR* Action);
     TArray<FVector> ReactionForcesBodyN;
     double UpperStagePropellantKg=0,UpperStageThrustN=0,UpperStageFuelConsumedKg=0;
+    FRecoveryNavigationErrors NavigationErrors;
+    double AttachedUpperStageMassKg() const { return bSeparated?0.:RuntimeProfile->UpperStageDryMassKg+UpperStagePropellantKg; }
     double PeakEngineForceRatio=0,PeakAppliedGimbalDeg=0,SeparationVelocityErrorMps=0;
     double SeparationMomentumRelativeError=0,SeparationAngularMomentumRelativeError=0;
     FVector LastEngineForceBodyN=FVector::ZeroVector,LastEngineMomentBodyNm=FVector::ZeroVector;

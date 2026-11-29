@@ -19,16 +19,20 @@ $null=New-Item -ItemType Directory -Force -Path $saved
 Write-RecoveryBuildEvidence -Root $root -Destination "$saved/$Prefix-source.json" -EngineRoot $EngineRoot
 $started=Get-Date
 $seeds=$FirstSeed..($FirstSeed+$Runs-1)
-$running=@()
+$running=[System.Collections.Generic.List[System.Diagnostics.Process]]::new()
 foreach($seed in $seeds){
-    while(@($running | Where-Object { !$_.HasExited }).Count -ge $Parallel){ Start-Sleep -Milliseconds 500 }
+    while($running.Count -ge $Parallel){
+        # Only live flights are kept, so each poll checks at most -Parallel processes.
+        Start-Sleep -Milliseconds 250
+        [void]$running.RemoveAll([Predicate[System.Diagnostics.Process]]{ param($p) $p.HasExited })
+    }
     $name="${Prefix}_${Scenario}_$seed"
     $arguments=@("`"$root/SuperHeavySim.uproject`"",'/Game/Starbase/Maps/L_RecoveryLab','-game','-nullrhi','-unattended','-UseFixedTimeStep','-FPS=60',
         '-RecoveryAutoExit','-RecoveryPhysicsAudit',"-RecoveryScenario=$Scenario","-RecoveryDispersionSeed=$seed","-RecoveryReportName=$name",
         '-nosplash','-DisablePython','-SCCProvider=None',"-abslog=`"$saved/$name.log`"")
-    $running+=Start-Process -FilePath $engine -ArgumentList $arguments -PassThru -WindowStyle Hidden
+    $running.Add((Start-Process -FilePath $engine -ArgumentList $arguments -PassThru -WindowStyle Hidden))
 }
-$running | Wait-Process
+if($running.Count){ $running | Wait-Process }
 $reports=foreach($seed in $seeds){
     $file=Join-Path $saved "${Prefix}_${Scenario}_$seed.json"
     if(!(Test-Path $file) -or (Get-Item $file).LastWriteTime -lt $started){

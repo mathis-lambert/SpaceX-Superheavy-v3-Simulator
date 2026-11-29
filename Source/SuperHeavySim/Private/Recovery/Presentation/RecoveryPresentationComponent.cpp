@@ -120,7 +120,7 @@ void URecoveryPresentationComponent::TickComponent(float Dt,ELevelTick Type,FAct
     const FTransform ShipPose=D->GetUpperStageBaseTransform();
     UpperStage->SetWorldLocationAndRotation(ShipPose.GetLocation(),ShipPose.GetRotation());
     UpperStage->SetVisibility(P && P->UpperStageMassKg>0 && (!D->bSeparated || (ShipPose.GetLocation()-Base).Size()<4000000));
-    const double ShipPower=FMath::Clamp(D->GetUpperStageThrustN()/(6*P->UpperStageEngineThrustN),0.,1.);
+    const double ShipPower=FMath::Clamp(D->GetUpperStageThrustN()/(FRecoveryUpperStageModel::EngineCount*P->UpperStageEngineThrustN),0.,1.);
     // The separated stage owns its pressure sample and rigid-body pose.
     const double ShipVacuum=1-FMath::Sqrt(FMath::Clamp(RecoveryAtmosphere::Sample(FlightGeometry::AltitudeM(ShipPose.GetLocation()),P->SeaLevelTemperatureOffsetK).Pressure/101325.,0.,1.));
     UpperStageFlameMaterial->SetScalarParameterValue(TEXT("Throttle"),ShipPower);

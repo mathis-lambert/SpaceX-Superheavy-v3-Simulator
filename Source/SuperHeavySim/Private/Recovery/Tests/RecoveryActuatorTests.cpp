@@ -55,8 +55,8 @@ bool FRecoveryStageMassTest::RunTest(const FString&)
     const auto* P=GetDefault<USuperHeavyRecoveryProfile>();
     for(const double Fuel:{3650000.,480000.,75000.,0.})
     {
-        const auto Stack=RecoveryMass::Booster(*P,Fuel,7000,true);
-        const auto Booster=RecoveryMass::Booster(*P,Fuel,7000,false);
+        const auto Stack=RecoveryMass::Booster(*P,Fuel,7000,P->UpperStageMassKg);
+        const auto Booster=RecoveryMass::Booster(*P,Fuel,7000,0.);
         const auto Ship=RecoveryMass::UpperStage(P->UpperStageMassKg);
         TestTrue(TEXT("Separation preserves total vehicle mass"),FMath::IsNearlyEqual(Stack.MassKg,Booster.MassKg+Ship.MassKg,1.e-6));
         const double Moment=Booster.MassKg*Booster.CentreFromBaseM+Ship.MassKg*(Ship.CentreFromBaseM+71.02);

@@ -1,15 +1,12 @@
 #include "Recovery/Flight/RecoveryDispersion.h"
 #include "Recovery/Flight/SuperHeavyRecoveryProfile.h"
-#include "Math/RandomStream.h"
+#include "Recovery/Shared/RecoveryRandom.h"
+#include "Dom/JsonObject.h"
 
 FRecoveryDispersion FRecoveryDispersion::Draw(int32 Seed)
 {
     FRandomStream Random(Seed);
-    const auto Normal=[&Random](double Sigma)
-    {
-        const double U=FMath::Max(1.e-12,double(Random.GetFraction())),V=Random.GetFraction();
-        return Sigma*FMath::Clamp(FMath::Sqrt(-2*FMath::Loge(U))*FMath::Cos(2*UE_DOUBLE_PI*V),-3.,3.);
-    };
+    const auto Normal=[&Random](double Sigma){return Sigma*FMath::Clamp(RecoveryRandom::Normal(Random),-3.,3.);};
     FRecoveryDispersion D;D.Seed=Seed;
     D.WindDeltaMps=FVector(Normal(4),Normal(4),0);
     D.DryMassScale=1+Normal(.02);
@@ -36,4 +33,14 @@ void FRecoveryDispersion::Apply(USuperHeavyRecoveryProfile& P) const
     P.UpperStageMassKg=P.UpperStageDryMassKg+(P.UpperStageMassKg-P.UpperStageDryMassKg)*UpperStageMassScale;
     P.SeaLevelTemperatureOffsetK+=TemperatureDeltaK;
     P.NavigationSeed=Seed;
+}
+
+void FRecoveryDispersion::WriteJson(FJsonObject& Result) const
+{
+    const TPair<const TCHAR*,double> Fields[]={
+        {TEXT("seed"),double(Seed)},{TEXT("wind_x_mps"),WindDeltaMps.X},{TEXT("wind_y_mps"),WindDeltaMps.Y},
+        {TEXT("dry_mass_scale"),DryMassScale},{TEXT("thrust_scale"),ThrustScale},{TEXT("isp_scale"),IspScale},
+        {TEXT("drag_scale"),DragScale},{TEXT("normal_force_scale"),NormalForceScale},{TEXT("grid_fin_lift_scale"),GridFinLiftScale},
+        {TEXT("upper_stage_mass_scale"),UpperStageMassScale},{TEXT("temperature_delta_k"),TemperatureDeltaK}};
+    for(const auto& Field:Fields)Result.SetNumberField(FString(TEXT("dispersion_"))+Field.Key,Field.Value);
 }

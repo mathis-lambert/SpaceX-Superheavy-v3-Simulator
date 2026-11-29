@@ -10,7 +10,7 @@
 
 void ASuperHeavyRecoveryDirector::UpdateMass()
 {
-    const auto Properties=RecoveryMass::Booster(*RuntimeProfile,PropellantKg,RcsPropellantKg,!bSeparated,UpperStageFuelConsumedKg);
+    const auto Properties=RecoveryMass::Booster(*RuntimeProfile,PropellantKg,RcsPropellantKg,AttachedUpperStageMassKg());
     MassKg=Properties.MassKg;
     RecoveryMass::Apply(*Body,Properties,BaseOffsetM);
 }
@@ -24,7 +24,7 @@ void ASuperHeavyRecoveryDirector::UpdateNavigation()
     FRecoveryBodyKinematics Kinematics;
     Kinematics.OriginM=Body->GetComponentLocation()/100.;Kinematics.Rotation=Body->GetComponentQuat();
     Kinematics.VelocityMps=Body->GetPhysicsLinearVelocity()/100.;Kinematics.AngularVelocityWorldRadS=Body->GetPhysicsAngularVelocityInRadians();
-    const auto N=RecoveryNavigation::Evaluate(GuidanceConfiguration,Kinematics,PropellantKg,RcsPropellantKg,bSeparated,UpperStageFuelConsumedKg,Experiment);
+    const auto N=RecoveryNavigation::Evaluate(GuidanceConfiguration,Kinematics,PropellantKg,RcsPropellantKg,AttachedUpperStageMassKg(),Experiment);
     BasePositionM=N.BasePositionM;
     VelocityMps=N.VelocityMps;
     AltitudeM=N.AltitudeM;
@@ -43,7 +43,7 @@ void ASuperHeavyRecoveryDirector::UpdateNavigation()
     if(bSeparated)
     {
         ReturnMaxDynamicPressurePa=FMath::Max(ReturnMaxDynamicPressurePa,DynamicPressurePa);
-        if(MassKg>0)ReturnPeakAeroDecelerationG=FMath::Max(ReturnPeakAeroDecelerationG,AeroForceN.Size()/(MassKg*9.80665));
+        if(MassKg>0)ReturnPeakAeroDecelerationG=FMath::Max(ReturnPeakAeroDecelerationG,AeroForceN.Size()/(MassKg*RecoveryAtmosphere::G0));
     }
     else AscentMaxDynamicPressurePa=FMath::Max(AscentMaxDynamicPressurePa,DynamicPressurePa);
     PeakSpeedMps=FMath::Max(PeakSpeedMps,VelocityMps.Size());
@@ -62,17 +62,8 @@ void ASuperHeavyRecoveryDirector::WriteResult(bool bSuccess,const FString& Reaso
     Result->SetBoolField(TEXT("water_contact"),DynamicsState.bWaterContact);
     Result->SetNumberField(TEXT("submerged_volume_m3"),DynamicsState.SubmergedVolumeM3);
     Result->SetStringField(TEXT("scenario"),ScenarioName);
-    Result->SetNumberField(TEXT("dispersion_seed"),Dispersion.Seed);
-    Result->SetNumberField(TEXT("dispersion_wind_x_mps"),Dispersion.WindDeltaMps.X);
-    Result->SetNumberField(TEXT("dispersion_wind_y_mps"),Dispersion.WindDeltaMps.Y);
-    Result->SetNumberField(TEXT("dispersion_dry_mass_scale"),Dispersion.DryMassScale);
-    Result->SetNumberField(TEXT("dispersion_thrust_scale"),Dispersion.ThrustScale);
-    Result->SetNumberField(TEXT("dispersion_isp_scale"),Dispersion.IspScale);
-    Result->SetNumberField(TEXT("dispersion_drag_scale"),Dispersion.DragScale);
-    Result->SetNumberField(TEXT("dispersion_normal_force_scale"),Dispersion.NormalForceScale);
-    Result->SetNumberField(TEXT("dispersion_grid_fin_lift_scale"),Dispersion.GridFinLiftScale);
-    Result->SetNumberField(TEXT("dispersion_upper_stage_mass_scale"),Dispersion.UpperStageMassScale);
-    Result->SetNumberField(TEXT("dispersion_temperature_delta_k"),Dispersion.TemperatureDeltaK); Result->SetStringField(TEXT("reason"),Reason);
+    Result->SetStringField(TEXT("reason"),Reason);
+    Dispersion.WriteJson(*Result);
     Result->SetNumberField(TEXT("duration_s"),MissionTime);
     Result->SetNumberField(TEXT("peak_altitude_m"),PeakAltitudeM);
     Result->SetNumberField(TEXT("peak_tilt_deg"),PeakTiltDeg);
@@ -129,12 +120,11 @@ void ASuperHeavyRecoveryDirector::WriteResult(bool bSuccess,const FString& Reaso
     Result->SetNumberField(TEXT("ascent_max_q_pa"),AscentMaxDynamicPressurePa);
     Result->SetNumberField(TEXT("return_max_q_pa"),ReturnMaxDynamicPressurePa);
     Result->SetNumberField(TEXT("return_peak_aero_deceleration_g"),ReturnPeakAeroDecelerationG);
-    Result->SetNumberField(TEXT("navigation_peak_position_error_m"),GuidanceState.PeakNavigationPositionErrorM);
-    Result->SetNumberField(TEXT("navigation_peak_velocity_error_mps"),GuidanceState.PeakNavigationVelocityErrorMps);
-    Result->SetNumberField(TEXT("navigation_final_position_error_m"),GuidanceState.NavigationPositionErrorM);
+    Result->SetNumberField(TEXT("navigation_peak_position_error_m"),NavigationErrors.PeakPositionM);
+    Result->SetNumberField(TEXT("navigation_peak_velocity_error_mps"),NavigationErrors.PeakVelocityMps);
+    Result->SetNumberField(TEXT("navigation_final_position_error_m"),NavigationErrors.PositionM);
     Result->SetNumberField(TEXT("hot_stage_attached_s"),DynamicsState.HotStageAttachedSeconds);
     Result->SetNumberField(TEXT("hot_stage_peak_plume_load_n"),DynamicsState.PeakStagePlumeLoadN);
-    Result->SetNumberField(TEXT("upper_stage_hot_stage_burned_kg"),DynamicsState.UpperStageBurnedKg);
     Result->SetNumberField(TEXT("peak_speed_mps"),PeakSpeedMps);
     Result->SetNumberField(TEXT("peak_downrange_m"),PeakDownrangeM);
     Result->SetNumberField(TEXT("capture_heading_error_deg"),CaptureHeadingAtLatch);
@@ -238,5 +228,5 @@ void ASuperHeavyRecoveryDirector::RecordFlightCsvSample()
     const auto& B=DynamicsState.Body;
     Csv+=FString::Printf(TEXT(",%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.6f\n"),
         GuidanceState.SampleTimeS,B.OriginM.X,B.OriginM.Y,B.OriginM.Z,B.VelocityMps.X,B.VelocityMps.Y,B.VelocityMps.Z,
-        GuidanceState.NavigationPositionErrorM);
+        NavigationErrors.PositionM);
 }

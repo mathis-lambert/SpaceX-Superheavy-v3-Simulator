@@ -7,8 +7,6 @@ namespace RecoverySeparation
     // Estimated hot-staging exhaust load on the booster's vented interstage. A fixed
     // fraction of upper-stage thrust decays with axial gap; no plume CFD is solved.
     inline constexpr double PlumeLoadFraction=0.25,PlumeDecayLengthM=15.,PlumeCutoffGapM=80.;
-    // The release waits until upper-stage thrust exceeds this fraction of rated thrust.
-    inline constexpr double HotStageReleaseThrustFraction=0.6;
 
     inline double PlumeLoadN(double UpperStageThrustN,double GapM)
     {

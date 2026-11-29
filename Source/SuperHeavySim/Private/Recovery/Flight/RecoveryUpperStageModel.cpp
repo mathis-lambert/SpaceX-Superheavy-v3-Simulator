@@ -4,14 +4,14 @@
 
 void FRecoveryUpperStageModel::Reset(const FRecoveryUpperStageConfiguration& Configuration)
 {
-    Config=Configuration;State=FRecoveryUpperStageState();
+    Config=Configuration;State=FRecoveryUpperStageState();AttachedMeanThrustN=0;
     State.PropellantKg=FMath::Max(0.,Config.InitialFuelKg);
     State.Mass=RecoveryMass::UpperStage(Config.DryMassKg+State.PropellantKg);
 }
 
 double FRecoveryUpperStageModel::AdvanceEngines(double Dt)
 {
-    const double Rated=6*Config.EngineThrustN;
+    const double Rated=RatedThrustN();
     const auto Valve=RecoveryPropulsion::AdvanceValve(State.ThrustN,State.PropellantKg>0?Rated:0.,Rated,.4,.35,Dt);
     const double ExhaustSpeed=FMath::Max(0.,Config.SpecificImpulseS)*RecoveryAtmosphere::G0;
     const double Budget=State.PropellantKg*ExhaustSpeed;
@@ -28,7 +28,8 @@ double FRecoveryUpperStageModel::StepAttached(double Dt)
 {
     if(Dt<=0 || !FMath::IsFinite(Dt) || State.bSeparated)return 0.;
     State.Forces.Reset();
-    return AdvanceEngines(Dt)/Dt;
+    AttachedMeanThrustN=AdvanceEngines(Dt)/Dt;
+    return AttachedMeanThrustN;
 }
 
 void FRecoveryUpperStageModel::Step(const FRecoveryBodyKinematics& Body,double WindScale,double Dt)
@@ -52,5 +53,5 @@ void FRecoveryUpperStageModel::Step(const FRecoveryBodyKinematics& Body,double W
     const auto& Nozzles=FlightGeometry::UpperStageNozzlePositionsM();
     for(int32 I=0;I<Nozzles.Num();++I)
         State.Forces.Add({ERecoveryForceKind::Engine,I,(Base+Body.Rotation.RotateVector(Nozzles[I]))*100.,
-            Body.Rotation.GetUpVector()*(Impulse/(6*Dt))});
+            Body.Rotation.GetUpVector()*(Impulse/(Nozzles.Num()*Dt))});
 }

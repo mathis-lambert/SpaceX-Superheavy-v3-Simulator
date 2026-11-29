@@ -30,7 +30,7 @@ namespace RecoveryMass
     }
 
     template<typename TConfiguration>
-    inline FProperties Booster(const TConfiguration& P,double FuelKg,double GasKg,bool WithUpperStage,double UpperStageBurnedKg=0)
+    inline FProperties Booster(const TConfiguration& P,double FuelKg,double GasKg,double AttachedUpperStageKg)
     {
         // Estimated coaxial tank geometry and bulk densities. No mesh bounding
         // box is used as a substitute for a full stack's mass distribution.
@@ -42,8 +42,8 @@ namespace RecoveryMass
         Parts.Add({Oxygen,P.OxygenTankBottomM+OxygenDepth*.5,OxygenDepth,4.5,false});
         Parts.Add({Methane,P.MethaneTankBottomM+MethaneDepth*.5,MethaneDepth,4.5,false});
         Parts.Add({GasKg,42,50,4.55,true});
-        // An attached upper stage loses only the propellant burned during hot staging.
-        if(WithUpperStage)Parts.Add({FMath::Max(0.,P.UpperStageMassKg-UpperStageBurnedKg),96.02,50,4.5,false});
+        // Zero once separated; while attached, the stage's live mass (hot staging burns from it).
+        if(AttachedUpperStageKg>0)Parts.Add({AttachedUpperStageKg,96.02,50,4.5,false});
         return Combine(Parts);
     }
     inline FProperties UpperStage(double MassKg)
