@@ -347,6 +347,11 @@ FRecoveryGuidanceConfiguration URecoveryPhysicsComponent::BuildGuidanceConfigura
     Configuration.MaxTiltDeg=P.MaxTiltDeg;
     Configuration.ContactDescentSpeedMps=P.CaptureSpeedMps;
     Configuration.TimeoutSeconds=P.TimeoutSeconds;
+    auto& Sensors=Configuration.NavigationSensors;
+    Sensors.Seed=P.NavigationSeed;Sensors.GnssRateHz=P.GnssRateHz;
+    Sensors.GnssHorizontalSigmaM=P.GnssHorizontalSigmaM;Sensors.GnssVerticalSigmaM=P.GnssVerticalSigmaM;
+    Sensors.GnssVelocitySigmaMps=P.GnssVelocitySigmaMps;
+    Sensors.AccelerometerNoiseMps2RtHz=P.AccelerometerNoiseMps2RtHz;Sensors.AccelerometerBiasMps2=P.AccelerometerBiasMps2;
     Configuration.CatchLugPlusM=P.CatchLugPlusM;
     Configuration.CatchLugMinusM=P.CatchLugMinusM;
     Configuration.CaptureHeadingDeg=P.CaptureHeadingDeg;

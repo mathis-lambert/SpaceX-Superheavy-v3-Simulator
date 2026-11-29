@@ -69,6 +69,14 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Capture") double CaptureHeadingToleranceDeg = 2;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Capture") double CaptureDwellSeconds = 0.6;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Capture") double CaptureHeadingDeg = 90;
+    // Onboard navigation: an RTK-aided inertial estimate replaces solver truth for guidance.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Navigation | Estimated") int32 NavigationSeed = 1;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Navigation | Estimated") double GnssRateHz = 10;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Navigation | Estimated") double GnssHorizontalSigmaM = 0.03;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Navigation | Estimated") double GnssVerticalSigmaM = 0.05;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Navigation | Estimated") double GnssVelocitySigmaMps = 0.02;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Navigation | Estimated") double AccelerometerNoiseMps2RtHz = 0.02;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Navigation | Estimated") double AccelerometerBiasMps2 = 0.003;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Environment") FVector WindVelocityMps = FVector(0,4,0);
     // Opposed fittings on source-mesh +/-X; tower rails along tower-local X.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Capture") FVector CatchLugPlusM = FVector(4.99,0.0079,62.7978);

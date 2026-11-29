@@ -2,6 +2,7 @@
 #include "Recovery/Flight/RecoveryDynamicsModel.h"
 #include "Recovery/Flight/RecoveryTerminalGuidance.h"
 #include "Recovery/Flight/RecoveryLandingPrediction.h"
+#include "Recovery/Flight/RecoveryNavigationFilter.h"
 
 /** Authored mission and site values copied before simulation begins. */
 struct FRecoveryGuidanceConfiguration : FRecoveryDynamicsConfiguration
@@ -17,6 +18,7 @@ struct FRecoveryGuidanceConfiguration : FRecoveryDynamicsConfiguration
     double ReturnWindReferenceAltitudeM=0,LandingBurnMarginM=0,LandingDecelerationMps2=0;
     double MaxEntryAngleDeg=0,MaxTiltDeg=0,TimeoutSeconds=0;
     double ContactDescentSpeedMps=.25;
+    FRecoveryNavigationSensors NavigationSensors;
 };
 
 enum class ERecoveryGuidanceReason : uint8
@@ -94,6 +96,8 @@ struct FRecoveryGuidanceState
     double SettledContactSeconds=0,CaptureErrorAtLatch=0,CaptureSpeedAtLatch=0,CaptureTiltAtLatch=0;
     double CaptureHeadingAtLatch=0,CaptureLugAtLatch=0;
     FVector LatchPositionM=FVector::ZeroVector;
+    // Onboard estimate minus solver truth; guidance only reads the estimate.
+    double NavigationPositionErrorM=0,PeakNavigationPositionErrorM=0,PeakNavigationVelocityErrorMps=0;
     bool bFlightStarted=false,bHotStageIgnition=false,bSeparationRequested=false,bContactShutdown=false;
     bool bUnpoweredViolation=false,bResultReady=false,bSuccess=false;
     ERecoveryGuidanceReason ResultReason=ERecoveryGuidanceReason::None;
@@ -116,8 +120,9 @@ private:
     double LandingPredictionClock=0;
     int32 LandingEngineGroup=13;
     FRecoveryBodyKinematics Body;
+    FRecoveryNavigationFilter NavigationFilter;
     FRecoveryFlightExperiment Experiment;
-    void Navigate(const FRecoveryDynamicsState& Dynamics,bool Separated);
+    void Navigate(const FRecoveryDynamicsState& Dynamics,bool Separated,double Dt);
     void AuditFrontApproach();
     void PredictBallistic();
     void SelectAlternate(const FRecoveryDynamicsState& Dynamics);

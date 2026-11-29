@@ -24,7 +24,21 @@ robust to the lighter landing mass.
 
 `DA_RecoveryMission` configures the mission in metres, kilograms, seconds and newtons. The Unreal boundary converts position/force to centimetre units and inertia/torque to squared units. Spherical altitude, radial gravity and local vertical use the geographic Earth. The atmospheric layers have their own standard geopotential reference radius; that is not a second rendered Earth radius.
 
-`RecoveryAtmosphere` implements seven layers of the [US Standard Atmosphere 1976](https://ntrs.nasa.gov/api/citations/20050207438/downloads/20050207438.pdf) through approximately 86 km geometric altitude, followed by a simplified continuation. Dynamic pressure is `0.5 × density × air-relative speed²`. Atmospheric rotation is not yet modelled and navigation reads perfect simulation truth. Public sources do not supply complete Super Heavy aerodynamic, tank/inertia, engine-transient or GNC data; unavailable parameters remain configurable estimates.
+`RecoveryAtmosphere` implements seven layers of the [US Standard Atmosphere 1976](https://ntrs.nasa.gov/api/citations/20050207438/downloads/20050207438.pdf) through approximately 86 km geometric altitude, followed by a simplified continuation. Dynamic pressure is `0.5 × density × air-relative speed²`. Atmospheric rotation is not yet modelled. Public sources do not supply complete Super Heavy aerodynamic, tank/inertia, engine-transient or GNC data; unavailable parameters remain configurable estimates.
+
+## Navigation
+
+Guidance reads an onboard estimate, not solver position and velocity.
+`RecoveryNavigationFilter` integrates accelerometer specific force (the solver
+body's actual non-gravitational acceleration, contacts included, plus a constant
+bias and white noise) and corrects it with GNSS position/velocity fixes through
+one two-state Kalman filter per world axis. Defaults describe an RTK-aided
+inertial system: 10 Hz fixes, 3 cm horizontal / 5 cm vertical / 2 cm/s
+velocity noise, 0.02 m/s²/√Hz accelerometer noise and 3 mm/s² bias. These are
+estimates, configurable under *Navigation* in the mission profile and seeded for
+reproducible runs. Attitude and angular rate remain solver truth; gyro,
+star-tracker, lever-arm, GNSS outage and latency errors are not modelled. Reports
+record peak and final estimation error and the CSV records it per sample.
 
 ## Engines and attitude control
 

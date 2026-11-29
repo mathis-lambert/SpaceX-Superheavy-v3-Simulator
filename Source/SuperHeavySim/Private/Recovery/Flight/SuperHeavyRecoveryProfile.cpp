@@ -21,7 +21,9 @@ bool USuperHeavyRecoveryProfile::Validate(FString& Reason) const
        FMath::Abs(LandingDriftCorrectionS)>60 || FrontReturnOffsetM<400 || FrontReturnOffsetM>5000 || LandingWindLeadS<0 || LandingWindLeadS>60 || LandingIgnitionCeilingM<500 || LandingIgnitionCeilingM>10000 ||
        AscentMaxAccelerationMps2<10 || AscentMaxAccelerationMps2>50 || FMath::Abs(SeaLevelTemperatureOffsetK)>40 ||
        LandingDecelerationMps2<=0 || LandingBurnMarginM<0 || CaptureRadiusM<=0 || CaptureSpeedMps<=0 || CaptureDwellSeconds<=0 ||
-       CaptureTiltDeg<=0 || CaptureTiltDeg>5 || CaptureHeadingToleranceDeg<=0 || CaptureHeadingToleranceDeg>10)
-    { Reason=TEXT("Invalid mass, thrust, trajectory, actuator or capture configuration"); return false; }
+       CaptureTiltDeg<=0 || CaptureTiltDeg>5 || CaptureHeadingToleranceDeg<=0 || CaptureHeadingToleranceDeg>10 ||
+       GnssRateHz<1 || GnssRateHz>100 || GnssHorizontalSigmaM<0 || GnssVerticalSigmaM<0 || GnssVelocitySigmaMps<0 ||
+       AccelerometerNoiseMps2RtHz<0 || AccelerometerBiasMps2<0)
+    { Reason=TEXT("Invalid mass, thrust, trajectory, actuator, navigation or capture configuration"); return false; }
     Reason.Empty(); return true;
 }

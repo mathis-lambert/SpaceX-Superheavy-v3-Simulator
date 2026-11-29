@@ -7,6 +7,7 @@ void FRecoveryGuidanceModel::Reset(const FRecoveryGuidanceConfiguration& Configu
 {
     Config=Configuration;State=FRecoveryGuidanceState();State.Events.Reserve(16);
     PredictorClock=0;TerminalClock=0;LandingPredictionClock=0;LandingEngineGroup=13;
+    NavigationFilter.Reset(Config.NavigationSensors);
 }
 void FRecoveryGuidanceModel::Transition(ERecoveryPhase Phase,ERecoveryGuidanceReason Reason)
 {
@@ -22,9 +23,19 @@ FVector FRecoveryGuidanceModel::WindAt(double Height) const
 {
     return RecoveryAtmosphere::WindAt(Config.WindVelocityMps,Height,Experiment.WindScale);
 }
-void FRecoveryGuidanceModel::Navigate(const FRecoveryDynamicsState& Dynamics,bool Separated)
+void FRecoveryGuidanceModel::Navigate(const FRecoveryDynamicsState& Dynamics,bool Separated,double Dt)
 {
-    State.Navigation=RecoveryNavigation::Evaluate(Config,Body,Dynamics.PropellantKg,Dynamics.RcsPropellantKg,Separated,Dynamics.UpperStageBurnedKg,Experiment);
+    // Attitude stays solver truth; position and velocity come from the onboard filter.
+    // Chaos reports the body origin but centre-of-mass velocity. The filter tracks
+    // the origin, so transport velocity there and back with the rigid-body field.
+    const FVector OriginFromCentre=-Body.Rotation.GetUpVector()*(Dynamics.Mass.CentreFromBaseM-FlightGeometry::BoosterBaseOffsetM);
+    const FVector Transport=FVector::CrossProduct(Body.AngularVelocityWorldRadS,OriginFromCentre);
+    FRecoveryBodyKinematics Origin=Body;Origin.VelocityMps+=Transport;
+    FRecoveryBodyKinematics Estimate=NavigationFilter.Step(Origin,Dt);Estimate.VelocityMps-=Transport;
+    State.NavigationPositionErrorM=NavigationFilter.GetPositionErrorM();
+    State.PeakNavigationPositionErrorM=NavigationFilter.GetPeakPositionErrorM();
+    State.PeakNavigationVelocityErrorMps=NavigationFilter.GetPeakVelocityErrorMps();
+    State.Navigation=RecoveryNavigation::Evaluate(Config,Estimate,Dynamics.PropellantKg,Dynamics.RcsPropellantKg,Separated,Dynamics.UpperStageBurnedKg,Experiment);
 }
 
 void FRecoveryGuidanceModel::AuditFrontApproach()
@@ -54,7 +65,7 @@ void FRecoveryGuidanceModel::Step(const FRecoveryBodyKinematics& Kinematics,cons
     Body=Kinematics;Experiment=External.Experiment.AtTime(State.MissionTimeS);
     State.Command=External;
     State.Command.Experiment=Experiment;
-    Navigate(Dynamics,External.bSeparated);
+    Navigate(Dynamics,External.bSeparated,Dt);
     // Ground operations and explicit collision fixtures have separate command
     // ownership. A flight begins only after the real launch mount is released.
     if(External.bExternalFlightFixture || External.Phase<ERecoveryPhase::Ascent)

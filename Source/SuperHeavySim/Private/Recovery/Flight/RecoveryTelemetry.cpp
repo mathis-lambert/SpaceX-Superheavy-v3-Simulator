@@ -118,6 +118,9 @@ void ASuperHeavyRecoveryDirector::WriteResult(bool bSuccess,const FString& Reaso
     Result->SetNumberField(TEXT("ascent_max_q_pa"),AscentMaxDynamicPressurePa);
     Result->SetNumberField(TEXT("return_max_q_pa"),ReturnMaxDynamicPressurePa);
     Result->SetNumberField(TEXT("return_peak_aero_deceleration_g"),ReturnPeakAeroDecelerationG);
+    Result->SetNumberField(TEXT("navigation_peak_position_error_m"),GuidanceState.PeakNavigationPositionErrorM);
+    Result->SetNumberField(TEXT("navigation_peak_velocity_error_mps"),GuidanceState.PeakNavigationVelocityErrorMps);
+    Result->SetNumberField(TEXT("navigation_final_position_error_m"),GuidanceState.NavigationPositionErrorM);
     Result->SetNumberField(TEXT("hot_stage_attached_s"),DynamicsState.HotStageAttachedSeconds);
     Result->SetNumberField(TEXT("hot_stage_peak_plume_load_n"),DynamicsState.PeakStagePlumeLoadN);
     Result->SetNumberField(TEXT("upper_stage_hot_stage_burned_kg"),DynamicsState.UpperStageBurnedKg);
@@ -204,7 +207,7 @@ void ASuperHeavyRecoveryDirector::WriteResult(bool bSuccess,const FString& Reaso
 
 void ASuperHeavyRecoveryDirector::InitializeFlightCsv()
 {
-    Csv=TEXT("time_s,phase,x_m,y_m,base_altitude_m,vx_mps,vy_mps,vz_mps,tilt_deg,target_error_m,throttle,engines,arm_closure,mass_kg,propellant_kg,density_kgm3,q_pa,mach,heading_error_deg,fin_xp_deg,fin_xm_deg,fin_ym_deg,thrust_n,predicted_miss_m,lug_error_m,terminal_replan,terminal_feasible,terminal_horizon_s,terminal_thrust_rejections,terminal_attitude_rejections,terminal_clearance_rejections,terminal_fuel_rejections,plan_px,plan_py,plan_pz,plan_vx,plan_vy,plan_vz,plan_ax,plan_ay,plan_az,plan_ux,plan_uy,plan_uz,plan_tx,plan_ty,plan_tz,plan_wx,plan_wy,plan_wz,plan_mass,plan_fuel,plan_core_thrust,plan_landing_thrust,plan_isp,plan_centre,reference_px,reference_py,reference_pz,reference_vx,reference_vy,reference_vz,terminal_clearance_mask,plan_crossrange_x,plan_crossrange_y,plan_crossrange_z,solver_sample_time_s,solver_x_m,solver_y_m,solver_z_m,solver_vx_mps,solver_vy_mps,solver_vz_mps\n");
+    Csv=TEXT("time_s,phase,x_m,y_m,base_altitude_m,vx_mps,vy_mps,vz_mps,tilt_deg,target_error_m,throttle,engines,arm_closure,mass_kg,propellant_kg,density_kgm3,q_pa,mach,heading_error_deg,fin_xp_deg,fin_xm_deg,fin_ym_deg,thrust_n,predicted_miss_m,lug_error_m,terminal_replan,terminal_feasible,terminal_horizon_s,terminal_thrust_rejections,terminal_attitude_rejections,terminal_clearance_rejections,terminal_fuel_rejections,plan_px,plan_py,plan_pz,plan_vx,plan_vy,plan_vz,plan_ax,plan_ay,plan_az,plan_ux,plan_uy,plan_uz,plan_tx,plan_ty,plan_tz,plan_wx,plan_wy,plan_wz,plan_mass,plan_fuel,plan_core_thrust,plan_landing_thrust,plan_isp,plan_centre,reference_px,reference_py,reference_pz,reference_vx,reference_vy,reference_vz,terminal_clearance_mask,plan_crossrange_x,plan_crossrange_y,plan_crossrange_z,solver_sample_time_s,solver_x_m,solver_y_m,solver_z_m,solver_vx_mps,solver_vy_mps,solver_vz_mps,navigation_error_m\n");
 }
 
 void ASuperHeavyRecoveryDirector::RecordFlightCsvSample()
@@ -222,6 +225,7 @@ void ASuperHeavyRecoveryDirector::RecordFlightCsvSample()
     // Pair physical kinematics with their incoming solver time, not the later
     // actuator endpoint or the interpolated render transform.
     const auto& B=DynamicsState.Body;
-    Csv+=FString::Printf(TEXT(",%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f\n"),
-        GuidanceState.SampleTimeS,B.OriginM.X,B.OriginM.Y,B.OriginM.Z,B.VelocityMps.X,B.VelocityMps.Y,B.VelocityMps.Z);
+    Csv+=FString::Printf(TEXT(",%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.9f,%.6f\n"),
+        GuidanceState.SampleTimeS,B.OriginM.X,B.OriginM.Y,B.OriginM.Z,B.VelocityMps.X,B.VelocityMps.Y,B.VelocityMps.Z,
+        GuidanceState.NavigationPositionErrorM);
 }

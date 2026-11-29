@@ -10,6 +10,8 @@ bool FRecoveryGuidanceBatchTest::RunTest(const FString&)
     const auto* Profile=GetDefault<USuperHeavyRecoveryProfile>();
     auto Config=URecoveryPhysicsComponent::BuildGuidanceConfiguration(*Profile);
     Config.WindVelocityMps=FVector::ZeroVector;
+    // This fixture checks clock ownership against exact samples, not sensor noise.
+    Config.NavigationSensors.bIdeal=true;
     FRecoveryDynamicsState Dynamics;Dynamics.PropellantKg=Profile->PropellantMassKg;Dynamics.RcsPropellantKg=Profile->ReactionControlPropellantKg;
     FRecoveryDynamicsCommand External;External.Phase=ERecoveryPhase::Ascent;
     constexpr int32 PhysicsHz=120,Duration=15;
