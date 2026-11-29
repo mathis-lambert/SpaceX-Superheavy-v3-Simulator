@@ -8,7 +8,9 @@ param(
     [ValidateRange(0,24)][double]$Hour=17.9,
     [ValidateSet(1080,1440,2160)][int[]]$Heights=@(1440),
     [ValidateSet(0,1,3)][int[]]$CloudModes=@(0),
-    [ValidateSet(30,60)][int]$SimulationHz=60
+    [ValidateSet(30,60)][int]$SimulationHz=60,
+    # Extra console variables for A/B sweeps, e.g. 'r.VolumetricCloud.ShadowMap.MaxResolution 1024'.
+    [string[]]$ExtraCommands=@()
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
@@ -41,9 +43,9 @@ try {
         $extra=$case.Args
         $frames=$case.Seconds*$SimulationHz
         $name="$Prefix$($case.Name)${label}${height}Cloud${cloud}Hz${SimulationHz}"
-        $metadata=@{schema_version=2;scene=$case.Name;output_width=$width;output_height=$height;reconstruction=$mode;cloud_mode=$cloud;hardware_ray_tracing=$HardwareRayTracing;solar_hour=$Hour;simulation_hz=$SimulationHz;requested_frames=$frames;utc_started=$started.ToUniversalTime().ToString('o');executable=$engine;packaged=[bool]$Executable}
+        $metadata=@{schema_version=2;extra_commands=$ExtraCommands;scene=$case.Name;output_width=$width;output_height=$height;reconstruction=$mode;cloud_mode=$cloud;hardware_ray_tracing=$HardwareRayTracing;solar_hour=$Hour;simulation_hz=$SimulationHz;requested_frames=$frames;utc_started=$started.ToUniversalTime().ToString('o');executable=$engine;packaged=[bool]$Executable}
         $metadata | ConvertTo-Json | Set-Content -Encoding utf8 -LiteralPath "$saved/$name.capture.json"
-        $arguments=$runtimeArguments+@('-windowed','-ForceRes',"-ResX=$width","-ResY=$height",'-DisablePython','-nosplash','-unattended','-RecoveryPerformanceAudit','-RecoveryReview',"-RecoveryReviewName=$name",'-RecoveryScenario=Nominal','-UseFixedTimeStep',"-FPS=$SimulationHz",'-csvGpuStats','-ExitAfterCsvProfiling')+$extra+@("-RecoveryHour=$($Hour.ToString([Globalization.CultureInfo]::InvariantCulture))","-RecoveryRayTracing=$HardwareRayTracing","-RecoveryReconstruction=$mode","-ExecCmds=r.SetRes ${width}x${height}w,t.MaxFPS 0,r.VSync 0,r.VolumetricRenderTarget.Mode $cloud,csvprofile frames=$frames","-abslog=$saved/$name.log")
+        $arguments=$runtimeArguments+@('-windowed','-ForceRes',"-ResX=$width","-ResY=$height",'-DisablePython','-nosplash','-unattended','-RecoveryPerformanceAudit','-RecoveryReview',"-RecoveryReviewName=$name",'-RecoveryScenario=Nominal','-UseFixedTimeStep',"-FPS=$SimulationHz",'-csvGpuStats','-ExitAfterCsvProfiling')+$extra+@("-RecoveryHour=$($Hour.ToString([Globalization.CultureInfo]::InvariantCulture))","-RecoveryRayTracing=$HardwareRayTracing","-RecoveryReconstruction=$mode","-ExecCmds=r.SetRes ${width}x${height}w,t.MaxFPS 0,r.VSync 0,r.VolumetricRenderTarget.Mode $cloud,$(@($ExtraCommands | ForEach-Object { "$_," }) -join '')csvprofile frames=$frames","-abslog=$saved/$name.log")
         $quoted=@($arguments | ForEach-Object {'"'+[regex]::Replace([regex]::Replace($_,'(\\*)"','$1$1\"'),'(\\+)$','$1$1')+'"'})
         $process=Start-Process -FilePath $engine -WorkingDirectory (Split-Path -Parent $engine) -ArgumentList ($quoted -join ' ') -WindowStyle Hidden -Wait -PassThru -RedirectStandardOutput "$saved/$name-console.log" -RedirectStandardError "$saved/$name-stderr.log"
         if($process.ExitCode -ne 0){throw "Benchmark failed: $($case.Name)"}

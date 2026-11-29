@@ -194,6 +194,8 @@ void URecoveryPresentationComponent::Build()
         if (Kind == 1)
             Detail->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, RecoveryAssets::M_RecoveryRock));
         Detail->SetCullDistances(Kind == 0 ? 20000 : 60000, Kind == 0 ? 65000 : 150000);
+        // Ground cover never moves: static instances skip per-frame scene culling updates.
+        Detail->SetMobility(EComponentMobility::Static);
         Detail->RegisterComponent();
         GetOwner()->AddInstanceComponent(Detail);
         const TArray<FTransform> Instances =

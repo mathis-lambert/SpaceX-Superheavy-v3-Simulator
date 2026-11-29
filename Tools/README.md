@@ -42,7 +42,7 @@ all art without the external `../ArtSource` inputs and installed authoring tools
 | `Data/fetch_coastal_elevation.py`, `prepare_coastal_lidar.py` | `Shared/earth_geography.py` and `Art/build_lidar_terrain.py`: source elevations and blended terrain |
 | `Art/build_lidar_terrain.py` | `Editor/import_coast_volumes.py`: surveyed coastal meshes |
 | `Data/fetch_earth_data.py` | NASA global imagery cache only; obsolete local imagery and elevation downloads removed |
-| `Data/fetch_earth_detail.py` | `Editor/import_earth_detail.py`: Registered4000 NAIP tiles with checked hashes |
+| `Data/fetch_earth_detail.py` | `Editor/import_earth_detail.py`: Registered4000 NAIP tiles with checked hashes; service-withheld magenta blocks are filled from the adjacent strip, keeping the download as `*.source.png` |
 | `Data/fetch_world_continuity.py`, `prepare_coastal_shading.py` | `Editor/build_world_surfaces.py`: continuous geographic imagery and coastal shading |
 | `Data/build_ocean_coverage.py`, `build_water_spectrum.py` | `Editor/build_world_surfaces.py`: geographic water masks and ocean slope texture |
 | `Data/build_physics_water.py` | Runtime `Content/Starbase/Data/Water/Surface.bin`; no GPU readback in physics |

@@ -64,6 +64,10 @@ move individual seeds both ways.
 ./Tests/Unreal/Flight/test_dispersion_campaign.ps1 -Runs 100 -Scenario Crosswind -Parallel 4
 ```
 
+`Unreal/Performance/measure_frame_times.ps1 -ExtraCommands 'r.Some.CVar 1'` applies
+extra console variables for A/B sweeps; the capture metadata records them. Compare
+review images from the same scene alongside the frame-time CSVs.
+
 For a focused UI check:
 
 ```powershell

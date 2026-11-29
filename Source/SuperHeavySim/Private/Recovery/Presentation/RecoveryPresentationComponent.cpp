@@ -66,7 +66,9 @@ void URecoveryPresentationComponent::TickComponent(float Dt,ELevelTick Type,FAct
         Plumes[I]->SetVisibility(On);
         Plumes[I]->SetWorldLocationAndRotation(Nozzle,Orientation);
         const double Flicker=1+0.035*FMath::Sin(Clock*41+I*2.17)+0.02*FMath::Sin(Clock*73+I);
-        Plumes[I]->SetWorldScale3D(FVector(1.,1.,(20+30*Power)*(1+Vacuum*0.9)*Flicker));
+        // Sea-level Raptor flames stay narrow and long; in thin air they widen and lengthen.
+        const double Width=1.25*(1+1.2*Vacuum);
+        Plumes[I]->SetWorldScale3D(FVector(Width,Width,(32+48*Power)*(1+Vacuum*1.4)*Flicker));
         NozzleCores->UpdateInstanceTransform(I,FTransform(Orientation,Nozzle+Orientation.GetUpVector()*12,On?FVector(.88,.88,.025):FVector::ZeroVector),true,false,true);
         NozzleCores->SetCustomDataValue(I,0,Power*Flicker,false);
         EngineLights[I]->SetWorldLocation(Nozzle+Orientation.GetUpVector()*35);
@@ -94,7 +96,9 @@ void URecoveryPresentationComponent::TickComponent(float Dt,ELevelTick Type,FAct
     }
     MixingPlume->SetWorldLocationAndRotation(Base-Up*900,D->GetBody()->GetComponentQuat());
     const double EngineScale=FMath::Sqrt(BurningEngines/33.);
-    MixingPlume->SetWorldScale3D(FVector((6+Vacuum*10)*EngineScale,(6+Vacuum*10)*EngineScale,(40+45*MeanPower)*(0.5+0.5*EngineScale)));
+    // The combined afterburning column is wider than the 9 m booster at sea level.
+    const double MixingWidth=(11+14*Vacuum)*EngineScale;
+    MixingPlume->SetWorldScale3D(FVector(MixingWidth,MixingWidth,(90+110*MeanPower)*(0.5+0.5*EngineScale)*(1+.5*Vacuum)));
     MixingPlume->SetVisibility(DeliveredPower>.01);
     MixingMaterial->SetScalarParameterValue(TEXT("Throttle"),MeanPower);
     MixingMaterial->SetScalarParameterValue(TEXT("Vacuum"),Vacuum);

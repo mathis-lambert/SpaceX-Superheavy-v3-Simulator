@@ -32,21 +32,21 @@ float diamond=pow(saturate(sin(phase)),16)*(1-smoothstep(.15,1.2,fwidth(phase)))
 diamond*=pow(1-Vacuum,2)*(1-Mix);
 float core=1-smoothstep(.18,.64,z);
 float3 col=lerp(float3(1,.46,.16),float3(.72,.82,1),core);
-col=lerp(col,float3(1,.64,.34),Mix);
+col=lerp(col,float3(1,.52,.2),Mix);
 col=lerp(col,float3(.92,.93,1),diamond*.8);
-return col*(lerp(7200,13500,Mix)*(.7+.5*N.r)+diamond*21000)*Throttle;
+return col*(lerp(5200,18000,Mix)*(.7+.5*N.r)+diamond*21000)*Throttle;
 ''')
 connect(m, emission, u.MaterialProperty.MP_EMISSIVE_COLOR)
 opacity = custom(m, inputs, '''
 float z=UV.y;
 float envelope=smoothstep(0,.004,z)*pow(saturate(1-z),1.6);
 float breakup=smoothstep(lerp(.10,.43,z),.70,N.r*.7+N.g*.3);
-return envelope*breakup*lerp(.58,.075,Mix)*(1-.65*Vacuum*Mix);
+return envelope*breakup*lerp(.58,.16,Mix)*(1-.65*Vacuum*Mix);
 ''', u.CustomMaterialOutputType.CMOT_FLOAT1)
 connect(m, opacity, u.MaterialProperty.MP_OPACITY)
 normal = expression(m, u.MaterialExpressionVertexNormalWS)
 wpo = custom(m, {**inputs, 'Normal': normal}, '''
-return Normal*((N.b-.5)*sin(UV.y*3.14159265)*lerp(14,45,Mix)+Vacuum*(1-Mix)*900*smoothstep(.005,.6,UV.y));
+return Normal*((N.b-.5)*sin(UV.y*3.14159265)*lerp(14,45,Mix)+Vacuum*(1-Mix)*900*smoothstep(.005,.6,UV.y)+Mix*260*UV.y);
 ''')
 connect(m, wpo, u.MaterialProperty.MP_WORLD_POSITION_OFFSET)
 save(m)

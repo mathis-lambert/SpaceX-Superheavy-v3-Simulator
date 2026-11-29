@@ -56,7 +56,9 @@ void URecoverySiteDetailsComponent::Build(const FTransform& Site)
         Batch->SetCollisionEnabled(ECollisionEnabled::NoCollision);Batch->SetGenerateOverlapEvents(false);
         Batch->SetCastShadow(true);Batch->SetCullDistances(DrawDistanceM*80,DrawDistanceM*100);
         Batch->bAutoRebuildTreeOnInstanceChanges=false;
-        Batch->RegisterComponent();GetOwner()->AddInstanceComponent(Batch);Batch->SetWorldTransform(Site);Batches.Add(Batch);
+        // Fixed site geometry: static instances skip per-frame scene culling updates.
+        Batch->SetWorldTransform(Site);Batch->SetMobility(EComponentMobility::Static);
+        Batch->RegisterComponent();GetOwner()->AddInstanceComponent(Batch);Batches.Add(Batch);
     }
     // Pipe corridor between the tank farm and mount, with actual supports,
     // insulation collars, expansion offsets and accessible valve stations.
