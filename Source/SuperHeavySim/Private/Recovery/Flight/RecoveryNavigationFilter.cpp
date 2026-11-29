@@ -6,7 +6,7 @@
 void FRecoveryNavigationFilter::Reset(const FRecoveryNavigationSensors& Configuration)
 {
     Sensors=Configuration;Random.Initialize(Sensors.Seed);
-    bInitialized=false;GnssClockS=0;Errors=FRecoveryNavigationErrors();
+    bInitialized=false;GnssClockS=0;Errors=FRecoveryNavigationErrors();MeasuredSpecificForceMps2=FVector::ZeroVector;
     // A constant accelerometer bias per axis for the whole mission.
     BiasMps2=Gaussian(FVector(Sensors.AccelerometerBiasMps2));
 }
@@ -38,8 +38,8 @@ FRecoveryBodyKinematics FRecoveryNavigationFilter::Step(const FRecoveryBodyKinem
         // The accelerometer senses all non-gravitational loads, contacts included.
         // The solver applied gravity at the start of the step, so remove it there.
         const FVector SpecificForce=(Truth.VelocityMps-PreviousTruth.VelocityMps)/Dt-GravityAt(PreviousTruth.OriginM);
-        const FVector Measured=SpecificForce+BiasMps2+Gaussian(FVector(Sensors.AccelerometerNoiseMps2RtHz/FMath::Sqrt(Dt)));
-        const FVector Acceleration=Measured+GravityAt(PositionM);
+        MeasuredSpecificForceMps2=SpecificForce+BiasMps2+Gaussian(FVector(Sensors.AccelerometerNoiseMps2RtHz/FMath::Sqrt(Dt)));
+        const FVector Acceleration=MeasuredSpecificForceMps2+GravityAt(PositionM);
         PositionM+=VelocityMps*Dt+Acceleration*(.5*Dt*Dt);VelocityMps+=Acceleration*Dt;
         const double Q=FMath::Square(Sensors.AccelerometerNoiseMps2RtHz)+FMath::Square(Sensors.AccelerometerBiasMps2);
         for(auto& A:Axes)

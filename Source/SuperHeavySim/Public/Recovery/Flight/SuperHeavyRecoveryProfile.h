@@ -59,7 +59,7 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Aerodynamics") double MaxEntryAngleDeg = 10;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Guidance") double MaxTiltDeg = 20;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Guidance") double LandingDecelerationMps2 = 55;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Guidance") double LandingBurnMarginM = 300;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Guidance") double LandingBurnMarginM = 150;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Environment") double SeaLevelTemperatureOffsetK = 8;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Ground systems | Estimated") double ConditioningVentKgS = 1.8;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Ground systems | Estimated") double ConditioningJetSpeedMps = 40;

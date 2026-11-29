@@ -3,6 +3,7 @@
 #include "Recovery/Flight/RecoveryTerminalGuidance.h"
 #include "Recovery/Flight/RecoveryLandingPrediction.h"
 #include "Recovery/Flight/RecoveryNavigationFilter.h"
+#include "Recovery/Flight/RecoveryModelEstimation.h"
 
 /** Authored mission and site values copied before simulation begins. */
 struct FRecoveryGuidanceConfiguration : FRecoveryDynamicsConfiguration
@@ -98,6 +99,7 @@ struct FRecoveryGuidanceState
     FVector LatchPositionM=FVector::ZeroVector;
     // Integral of the measured across-rail fitting offset during capture (m*s).
     double CrossRailIntegralMS=0;
+    FRecoveryModelEstimate ModelEstimate;
     bool bFlightStarted=false,bSeparationRequested=false,bContactShutdown=false;
     bool bUnpoweredViolation=false,bResultReady=false,bSuccess=false;
     ERecoveryGuidanceReason ResultReason=ERecoveryGuidanceReason::None;
@@ -122,6 +124,9 @@ private:
     FRecoveryBodyKinematics Body;
     FRecoveryFlightExperiment Experiment;
     void Navigate(const FRecoveryDynamicsState& Dynamics,bool Separated);
+    void EstimateModel(const FRecoveryDynamicsState& Dynamics,const FRecoveryDynamicsCommand& External,double Dt);
+    double NominalTailFirstDragCoefficient=0,NominalAxialDragCoefficient=0;
+    FVector ForecastSurfaceWindMps=FVector::ZeroVector;
     void AuditFrontApproach();
     void PredictBallistic();
     void SelectAlternate(const FRecoveryDynamicsState& Dynamics);

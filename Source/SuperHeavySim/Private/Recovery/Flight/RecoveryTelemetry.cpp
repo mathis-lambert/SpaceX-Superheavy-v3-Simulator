@@ -123,6 +123,10 @@ void ASuperHeavyRecoveryDirector::WriteResult(bool bSuccess,const FString& Reaso
     Result->SetNumberField(TEXT("navigation_peak_position_error_m"),NavigationErrors.PeakPositionM);
     Result->SetNumberField(TEXT("navigation_peak_velocity_error_mps"),NavigationErrors.PeakVelocityMps);
     Result->SetNumberField(TEXT("navigation_final_position_error_m"),NavigationErrors.PositionM);
+    Result->SetNumberField(TEXT("model_mass_bias_kg"),GuidanceState.ModelEstimate.MassBiasKg);
+    Result->SetNumberField(TEXT("model_body_drag_scale"),GuidanceState.ModelEstimate.BodyDragScale);
+    Result->SetNumberField(TEXT("model_wind_correction_x_mps"),GuidanceState.ModelEstimate.SurfaceWindCorrectionMps.X);
+    Result->SetNumberField(TEXT("model_wind_correction_y_mps"),GuidanceState.ModelEstimate.SurfaceWindCorrectionMps.Y);
     Result->SetNumberField(TEXT("hot_stage_attached_s"),DynamicsState.HotStageAttachedSeconds);
     Result->SetNumberField(TEXT("hot_stage_peak_plume_load_n"),DynamicsState.PeakStagePlumeLoadN);
     Result->SetNumberField(TEXT("peak_speed_mps"),PeakSpeedMps);

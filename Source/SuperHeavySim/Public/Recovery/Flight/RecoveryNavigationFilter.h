@@ -28,12 +28,15 @@ public:
     /** Returns the estimated body kinematics for this physical sample. */
     FRecoveryBodyKinematics Step(const FRecoveryBodyKinematics& Truth,double Dt);
     const FRecoveryNavigationErrors& GetErrors() const { return Errors; }
+    /** Last accelerometer reading (world axes, bias and noise included). */
+    const FVector& GetMeasuredSpecificForce() const { return MeasuredSpecificForceMps2; }
 private:
     struct FAxis { double Ppp=0,Ppv=0,Pvv=0; };
     FRecoveryNavigationSensors Sensors;
     FRandomStream Random;
     bool bInitialized=false;
     FVector PositionM=FVector::ZeroVector,VelocityMps=FVector::ZeroVector,BiasMps2=FVector::ZeroVector;
+    FVector MeasuredSpecificForceMps2=FVector::ZeroVector;
     FRecoveryBodyKinematics PreviousTruth;
     FAxis Axes[3];
     double GnssClockS=0;

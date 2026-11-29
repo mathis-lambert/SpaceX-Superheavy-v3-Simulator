@@ -40,6 +40,16 @@ reproducible runs. Attitude and angular rate remain solver truth; gyro,
 star-tracker, lever-arm, GNSS outage and latency errors are not modelled. Reports
 record peak and final estimation error and the CSV records it per sample.
 
+Guidance flies the nominal profile and corrects it online from the accelerometer
+(`RecoveryModelEstimation`). From liftoff, the residual between measured body
+aerodynamic acceleration (specific force minus engine, jet, fin, vent and staging
+loads) and the nominal aerodynamic model is solved for a surface-wind correction;
+the wind's altitude profile shape is assumed known. After separation, powered flight
+estimates a booster mass bias and unpowered coast/entry estimates a body-drag scale.
+All predictors (ballistic impact, ignition, terminal planner) then use the corrected
+wind, mass and drag. Normal-force, fin-lift, thrust-direction and density errors are
+not estimated, and engine and jet loads are treated as measured.
+
 ## Engines and attitude control
 
 `RecoveryPropulsion.cpp` resolves the 33 actual Blueprint engine mounts into a shared geometry registry once. Each engine applies force at its mount. Gimbal deflection preserves thrust magnitude and obeys configured travel, slew rate and response time. Lateral-force allocation produces pitch, yaw and roll through engine lever arms. There is no additional direct engine roll torque. Saturation can prevent a requested attitude from being achieved.
@@ -59,13 +69,12 @@ fitting/rail manifolds directly; support does not depend on game-frame hit event
 Ground sequencing, operator commands and proxy allocation
 still involve game frames. The fixed physics clock does not imply a fully independent ground-system scheduler.
 
-Landing-burn ignition keeps a 300 m altitude margin beyond the predicted stopping
-distance. Seeded dispersion campaigns compared 80, 200, 300, 400 and 600 m: too
-late an ignition leaves the terminal planner infeasible and the vehicle reaches
-the capture handover too fast; 300-400 m gave the highest capture rate, and 300 m
-uses less propellant. That comparison ran while guidance still knew each dispersed
-parameter; guidance now flies the undispersed profile, so absolute capture rates are
-lower and the margin should be re-evaluated together with model-error robustness.
+Landing-burn ignition keeps a 150 m altitude margin beyond the predicted stopping
+distance. Seeded dispersion campaigns with in-flight model estimation compared 80,
+150, 200 and 300 m: too late an ignition leaves the terminal planner infeasible,
+while an early one stretches the burn and the slow approach beyond the acceptance
+limits. 150 m gave the highest acceptance rate. Rerun the campaign when ignition,
+estimation or terminal guidance changes.
 
 Landing guidance uses separate switch-down/switch-up thresholds for the three- and thirteen-engine groups. This prevents consecutive-frame command chatter near one thrust threshold. It does not add thrust or constrain the body. Hardware restart counts, settling requirements and minimum stable operating duration still need a calibrated model.
 

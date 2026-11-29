@@ -138,7 +138,9 @@ class FRecoveryPhysicsCallback : public Chaos::TSimCallbackObject<FRecoveryDynam
         Command.bSeparated=UpperStage.GetState().bSeparated;
         if(Input->Command.bExternalFlightFixture)Command.bSeparated=Input->Command.bSeparated;
         // Guidance reads the onboard estimate; the force model keeps solver truth.
-        Guidance.Step(EstimateBody(Body,CentreFromBaseM),Model.GetState(),Command,GetDeltaTime_Internal());
+        const FRecoveryBodyKinematics Estimate=EstimateBody(Body,CentreFromBaseM);
+        Command.MeasuredSpecificForceMps2=Navigation.GetMeasuredSpecificForce();
+        Guidance.Step(Estimate,Model.GetState(),Command,GetDeltaTime_Internal());
         FRecoveryStagingLoad Staging;
         // Hot staging: the attached upper stage burns while guidance holds separation.
         const bool bHasUpperStage=ActiveSetup->Configuration.UpperStageMassKg>0;

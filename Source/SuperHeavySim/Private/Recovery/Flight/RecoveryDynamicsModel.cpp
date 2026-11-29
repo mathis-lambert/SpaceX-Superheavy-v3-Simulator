@@ -103,15 +103,7 @@ void FRecoveryDynamicsModel::ReactionControl(const FRecoveryDynamicsCommand& C,c
 void FRecoveryDynamicsModel::Aerodynamics(const FRecoveryDynamicsCommand& C,double Height,double Mach,double Dt)
 {
     const FQuat Q=State.Body.Rotation;
-    const FVector Relative=State.Body.VelocityMps-WindAt(Height,C);
-    const FVector Local=Q.UnrotateVector(Relative);
-    const double Speed=FMath::Max(1.,Local.Size());
-    const double BaseCd=Local.Z<0?Config.TailFirstDragCoefficient:Config.AxialDragCoefficient;
-    const double Cd=BaseCd*(1+.2*FMath::Exp(-FMath::Square((Mach-1)/.3)));
-    const double FinCdA=3*Config.GridFinAreaM2*Config.GridFinDragCoefficient*FMath::Square(Local.Z/Speed);
-    const FVector Drag=-State.DynamicPressurePa*(Config.DragAreaM2*Cd+FinCdA)*Relative/Speed;
-    const FVector Side=-State.DynamicPressurePa*Config.BodySideAreaM2*Config.BodyNormalCoefficient*FVector(Local.X,Local.Y,0)/Speed;
-    State.AeroForceN=Drag+Q.RotateVector(Side);
+    State.AeroForceN=RecoveryAerodynamics::BodyForceN(Config,Q,State.Body.VelocityMps-WindAt(Height,C),State.DynamicPressurePa,Mach);
     const FVector COM=BaseM+Q.GetUpVector()*State.Mass.CentreFromBaseM;
     AddForce(ERecoveryForceKind::Aerodynamic,0,State.AeroForceN,COM);
     // Allocate remaining demand after the engine bank's measured delivered

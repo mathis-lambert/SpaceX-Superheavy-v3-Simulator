@@ -47,6 +47,8 @@ struct FRecoveryDynamicsCommand
     bool bExternalFlightFixture=false;
     int32 SupportContactCount=0;
     double DelugeDemand=0;
+    // Accelerometer specific force supplied to guidance by the solver adapter.
+    FVector MeasuredSpecificForceMps2=FVector::ZeroVector;
     FRecoveryFlightExperiment Experiment;
 };
 
@@ -77,6 +79,23 @@ struct FRecoveryDynamicsState
     bool bWaterContact=false;
     uint64 Steps=0;
 };
+
+namespace RecoveryAerodynamics
+{
+    /** Body drag (including grid-fin drag) and normal force for an air-relative velocity. */
+    inline FVector BodyForceN(const FRecoveryDynamicsConfiguration& C,const FQuat& Rotation,const FVector& RelativeMps,
+        double DynamicPressurePa,double Mach)
+    {
+        const FVector Local=Rotation.UnrotateVector(RelativeMps);
+        const double Speed=FMath::Max(1.,Local.Size());
+        const double BaseCd=Local.Z<0?C.TailFirstDragCoefficient:C.AxialDragCoefficient;
+        const double Cd=BaseCd*(1+.2*FMath::Exp(-FMath::Square((Mach-1)/.3)));
+        const double FinCdA=3*C.GridFinAreaM2*C.GridFinDragCoefficient*FMath::Square(Local.Z/Speed);
+        const FVector Drag=-DynamicPressurePa*(C.DragAreaM2*Cd+FinCdA)*RelativeMps/Speed;
+        const FVector Side=-DynamicPressurePa*C.BodySideAreaM2*C.BodyNormalCoefficient*FVector(Local.X,Local.Y,0)/Speed;
+        return Drag+Rotation.RotateVector(Side);
+    }
+}
 
 /** Upper-stage loads the solver adapter resolves for the booster's next step. */
 struct FRecoveryStagingLoad
