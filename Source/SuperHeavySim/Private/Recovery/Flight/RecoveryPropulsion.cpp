@@ -32,8 +32,24 @@ void ASuperHeavyRecoveryDirector::InitializePhysicalActuators()
             break;
         }
     }
+    // Hot staging keeps the centre engines plus the most nearly opposed inner-ring pair.
+    const auto InnerRing=[](const FRecoveryEngineState& E){return E.bGimballed && !E.bCentral;};
+    const int32 First=Engines.IndexOfByPredicate(InnerRing);
+    if(First!=INDEX_NONE)
+    {
+        const FVector2D Reference=FVector2D(Engines[First].PositionFromBaseM).GetSafeNormal();
+        int32 Opposed=INDEX_NONE;double Best=1;
+        for(int32 I=0;I<Engines.Num();++I)if(I!=First && InnerRing(Engines[I]))
+        {
+            const double Alignment=FVector2D::DotProduct(Reference,FVector2D(Engines[I].PositionFromBaseM).GetSafeNormal());
+            if(Alignment<Best){Best=Alignment;Opposed=I;}
+        }
+        Engines[First].bHotStage=Opposed!=INDEX_NONE;
+        if(Opposed!=INDEX_NONE)Engines[Opposed].bHotStage=true;
+    }
     ReactionForcesBodyN.Init(FVector::ZeroVector,6);
-    UE_LOG(LogTemp,Display,TEXT("PHYSICAL_ENGINE_REGISTRY count=%d"),Engines.Num());
+    UE_LOG(LogTemp,Display,TEXT("PHYSICAL_ENGINE_REGISTRY count=%d hot_stage=%d"),Engines.Num(),
+        Engines.FilterByPredicate([](const FRecoveryEngineState& E){return E.bCentral || E.bHotStage;}).Num());
 }
 
 void ASuperHeavyRecoveryDirector::SetFlightCommand(const FVector& ThrustAcceleration,const FVector& TargetUp)

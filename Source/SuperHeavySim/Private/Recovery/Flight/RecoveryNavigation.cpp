@@ -3,12 +3,12 @@
 #include "Recovery/Shared/FlightGeometry.h"
 
 FRecoveryNavigationState RecoveryNavigation::Evaluate(const FRecoveryGuidanceConfiguration& Config,const FRecoveryBodyKinematics& Body,
-    double FuelKg,double RcsFuelKg,bool Separated,const FRecoveryFlightExperiment& Experiment)
+    double FuelKg,double RcsFuelKg,bool Separated,double UpperStageBurnedKg,const FRecoveryFlightExperiment& Experiment)
 {
     FRecoveryNavigationState N;
     N.BasePositionM=Body.OriginM-Body.Rotation.GetUpVector()*FlightGeometry::BoosterBaseOffsetM;
     N.VelocityMps=Body.VelocityMps;N.AltitudeM=FlightGeometry::AltitudeM(N.BasePositionM*100.);
-    N.MassKg=RecoveryMass::Booster(Config,FuelKg,RcsFuelKg,!Separated).MassKg;
+    N.MassKg=RecoveryMass::Booster(Config,FuelKg,RcsFuelKg,!Separated,UpperStageBurnedKg).MassKg;
     const FVector Up=(N.BasePositionM*100.-FlightGeometry::EarthCenterCm()).GetSafeNormal();
     N.VerticalSpeedMps=FVector::DotProduct(N.VelocityMps,Up);
     N.HorizontalErrorM=FVector2D(N.BasePositionM-Config.CaptureWorldM).Size();

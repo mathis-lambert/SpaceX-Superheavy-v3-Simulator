@@ -47,7 +47,7 @@ struct FRecoveryNavigationState
 namespace RecoveryNavigation
 {
     FRecoveryNavigationState Evaluate(const FRecoveryGuidanceConfiguration& Config,const FRecoveryBodyKinematics& Body,
-        double FuelKg,double RcsFuelKg,bool Separated,const FRecoveryFlightExperiment& Experiment);
+        double FuelKg,double RcsFuelKg,bool Separated,double UpperStageBurnedKg,const FRecoveryFlightExperiment& Experiment);
 }
 
 struct FRecoveryGuidanceState
@@ -94,7 +94,7 @@ struct FRecoveryGuidanceState
     double SettledContactSeconds=0,CaptureErrorAtLatch=0,CaptureSpeedAtLatch=0,CaptureTiltAtLatch=0;
     double CaptureHeadingAtLatch=0,CaptureLugAtLatch=0;
     FVector LatchPositionM=FVector::ZeroVector;
-    bool bFlightStarted=false,bSeparationRequested=false,bContactShutdown=false;
+    bool bFlightStarted=false,bHotStageIgnition=false,bSeparationRequested=false,bContactShutdown=false;
     bool bUnpoweredViolation=false,bResultReady=false,bSuccess=false;
     ERecoveryGuidanceReason ResultReason=ERecoveryGuidanceReason::None;
     uint64 Steps=0;

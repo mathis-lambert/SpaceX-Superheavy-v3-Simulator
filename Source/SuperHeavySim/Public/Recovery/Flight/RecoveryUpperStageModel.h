@@ -28,6 +28,8 @@ class FRecoveryUpperStageModel
 public:
     void Reset(const FRecoveryUpperStageConfiguration& Configuration);
     void Step(const FRecoveryBodyKinematics& Body,double WindScale,double Dt);
+    /** Hot-stage burn while still attached: valves and propellant only. Returns mean thrust. */
+    double StepAttached(double Dt);
     const FRecoveryUpperStageState& GetState() const { return State; }
     void RecordSeparation(double BoosterMassKg,double VelocityError,double LinearError,double AngularError)
     {
@@ -35,6 +37,7 @@ public:
         State.SeparationMomentumRelativeError=LinearError;State.SeparationAngularMomentumRelativeError=AngularError;
     }
 private:
+    double AdvanceEngines(double Dt);
     FRecoveryUpperStageConfiguration Config;
     FRecoveryUpperStageState State;
 };

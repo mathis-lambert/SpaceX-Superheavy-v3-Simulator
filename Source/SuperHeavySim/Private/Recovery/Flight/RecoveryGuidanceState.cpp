@@ -24,7 +24,7 @@ FVector FRecoveryGuidanceModel::WindAt(double Height) const
 }
 void FRecoveryGuidanceModel::Navigate(const FRecoveryDynamicsState& Dynamics,bool Separated)
 {
-    State.Navigation=RecoveryNavigation::Evaluate(Config,Body,Dynamics.PropellantKg,Dynamics.RcsPropellantKg,Separated,Experiment);
+    State.Navigation=RecoveryNavigation::Evaluate(Config,Body,Dynamics.PropellantKg,Dynamics.RcsPropellantKg,Separated,Dynamics.UpperStageBurnedKg,Experiment);
 }
 
 void FRecoveryGuidanceModel::AuditFrontApproach()

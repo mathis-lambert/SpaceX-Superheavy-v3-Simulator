@@ -15,15 +15,20 @@ struct FRecoveryEngineState
     FVector StepForceBodyN=FVector::ZeroVector;
     bool bGimballed=false;
     bool bCentral=false;
+    // One opposed inner-ring pair stays lit with the centre engines during hot staging.
+    bool bHotStage=false;
 };
 
 namespace RecoveryActuators
 {
     inline constexpr double MaximumBodyRateRadS=0.20;
+    // Block 3 hot staging keeps five inner engines lit until the upper stage ignites.
+    inline constexpr int32 HotStageEngineCount=5;
 
     inline bool EngineRequested(const FRecoveryEngineState& Engine,int32 Index,int32 Count,int32 FailedEngine)
     {
-        return Index!=FailedEngine && (Count==33 || (Count>=13 && Engine.bGimballed) || (Count>0 && Engine.bCentral));
+        return Index!=FailedEngine && (Count==33 || (Count>=13 && Engine.bGimballed) ||
+            (Count==HotStageEngineCount && Engine.bHotStage) || (Count>0 && Engine.bCentral));
     }
 
     /** Least-squares lateral engine forces for a body-frame moment request.

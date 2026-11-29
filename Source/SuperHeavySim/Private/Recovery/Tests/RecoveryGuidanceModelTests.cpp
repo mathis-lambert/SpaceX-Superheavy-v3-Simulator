@@ -51,9 +51,12 @@ bool FRecoveryGuidanceEventsTest::RunTest(const FString&)
     FRecoveryDynamicsCommand External;External.Phase=ERecoveryPhase::Ascent;
     FRecoveryGuidanceModel Model;Model.Reset(Config);
     for(int32 I=0;I<480;++I)Model.Step(Body,Dynamics,External,1./120.);
-    TestTrue(TEXT("Fuel threshold requests mechanical stage separation"),Model.GetState().bSeparationRequested);
+    TestTrue(TEXT("Fuel threshold ignites the attached upper stage"),Model.GetState().bHotStageIgnition);
+    TestFalse(TEXT("Release waits for upper-stage thrust"),Model.GetState().bSeparationRequested);
     TestEqual(TEXT("Boostback waits for the independent body to exist"),Model.GetState().Phase,ERecoveryPhase::Separation);
-    TestEqual(TEXT("Waiting for separation does not ignite engines"),Model.GetState().Command.EngineCount,0);
+    TestEqual(TEXT("Hot staging keeps five inner engines lit"),Model.GetState().Command.EngineCount,RecoveryActuators::HotStageEngineCount);
+    Dynamics.AttachedUpperStageThrustN=6*Config.UpperStageEngineThrustN;Model.Step(Body,Dynamics,External,1./120.);
+    TestTrue(TEXT("Established upper-stage thrust requests mechanical separation"),Model.GetState().bSeparationRequested);
     const auto Separation=Model.GetState().Events[0];
     TestEqual(TEXT("Event identifies the separation decision"),Separation.Reason,ERecoveryGuidanceReason::Separation);
     TestTrue(TEXT("First decision uses the initial physical sample"),Separation.SampleTimeS==0 && FMath::Abs(Separation.TimeS-1./120.)<1.e-12);

@@ -9,11 +9,8 @@ void FRecoveryUpperStageModel::Reset(const FRecoveryUpperStageConfiguration& Con
     State.Mass=RecoveryMass::UpperStage(Config.DryMassKg+State.PropellantKg);
 }
 
-void FRecoveryUpperStageModel::Step(const FRecoveryBodyKinematics& Body,double WindScale,double Dt)
+double FRecoveryUpperStageModel::AdvanceEngines(double Dt)
 {
-    if(Dt<=0 || !FMath::IsFinite(Dt))return;
-    State.Body=Body;State.Forces.Reset();++State.Steps;State.ElapsedS+=Dt;
-    State.MinimumStepS=FMath::Min(State.MinimumStepS,Dt);State.MaximumStepS=FMath::Max(State.MaximumStepS,Dt);
     const double Rated=6*Config.EngineThrustN;
     const auto Valve=RecoveryPropulsion::AdvanceValve(State.ThrustN,State.PropellantKg>0?Rated:0.,Rated,.4,.35,Dt);
     const double ExhaustSpeed=FMath::Max(0.,Config.SpecificImpulseS)*RecoveryAtmosphere::G0;
@@ -24,6 +21,22 @@ void FRecoveryUpperStageModel::Step(const FRecoveryBodyKinematics& Body,double W
     State.PropellantKg=FMath::Max(0.,State.PropellantKg-Used);State.FuelConsumedKg+=Used;
     State.DeliveredImpulseNs+=Impulse;
     State.Mass=RecoveryMass::UpperStage(Config.DryMassKg+State.PropellantKg);
+    return Impulse;
+}
+
+double FRecoveryUpperStageModel::StepAttached(double Dt)
+{
+    if(Dt<=0 || !FMath::IsFinite(Dt) || State.bSeparated)return 0.;
+    State.Forces.Reset();
+    return AdvanceEngines(Dt)/Dt;
+}
+
+void FRecoveryUpperStageModel::Step(const FRecoveryBodyKinematics& Body,double WindScale,double Dt)
+{
+    if(Dt<=0 || !FMath::IsFinite(Dt))return;
+    State.Body=Body;State.Forces.Reset();++State.Steps;State.ElapsedS+=Dt;
+    State.MinimumStepS=FMath::Min(State.MinimumStepS,Dt);State.MaximumStepS=FMath::Max(State.MaximumStepS,Dt);
+    const double Impulse=AdvanceEngines(Dt);
 
     const double Height=FlightGeometry::AltitudeM(Body.OriginM*100.);
     const auto Air=RecoveryAtmosphere::Sample(Height,Config.TemperatureOffsetK);

@@ -62,9 +62,19 @@ The vapor renderer reads actual conditioning flow. Its condensation, transport a
 
 ## Stage separation
 
-The attached upper stage contributes to stack mass properties. `RecoveryStageDynamics` allocates the independent Starship proxy. The physics callback initializes both bodies atomically from the same live rigid-stack state, using `RecoverySeparation` to transport velocity to each new mass centre. The split preserves orientation and angular velocity; interpolated artwork never supplies its initial kinematics. This changes one rigid assembly into two bodies; it is not a guidance correction. There is no scripted separation kick or prescribed subsequent trajectory.
+Separation follows the published Block 3 hot-staging sequence: at MECO the booster
+keeps five inner engines lit (the three centre engines and one opposed inner-ring
+pair) while the attached upper stage ignites. Its thrust acts on the rigid stack
+through the interstage interface and its burned propellant leaves the stack mass.
+The mechanical release waits until upper-stage thrust reaches 60 % of rated
+thrust; the five booster engines then close over their normal shutdown interval.
+After release an estimated exhaust load (25 % of upper-stage thrust, decaying over
+15 m of axial gap, none beyond 80 m) pushes on the booster's vented interstage.
+That fraction and decay length are estimates, not plume CFD or measured data.
 
-Linear and angular momentum mismatches are recorded before subsequent engine integration. Starship then experiences its own gravity, approximate aerodynamics, six engine forces and fuel consumption. Its renderer and six exhaust plumes follow that independent body. Uniform axial inertia and symmetric fixed thrust directions remain approximations. Orbital guidance, distinct vacuum/sea-level performance, hot-stage impingement and detailed Starship tank modelling remain unfinished.
+The attached upper stage contributes to stack mass properties. `RecoveryStageDynamics` allocates the independent Starship proxy. The physics callback initializes both bodies atomically from the same live rigid-stack state, using `RecoverySeparation` to transport velocity to each new mass centre. The split preserves orientation and angular velocity; interpolated artwork never supplies its initial kinematics. This changes one rigid assembly into two bodies; it is not a guidance correction. There is no scripted separation kick or prescribed subsequent trajectory; relative motion comes from upper-stage thrust and the plume load.
+
+Linear and angular momentum mismatches are recorded before subsequent engine integration. Starship then experiences its own gravity, approximate aerodynamics, six engine forces and fuel consumption. Its renderer and six exhaust plumes follow that independent body. Uniform axial inertia and symmetric fixed thrust directions remain approximations. Orbital guidance, distinct vacuum/sea-level performance, plume thermal effects and detailed Starship tank modelling remain unfinished.
 
 ## Recovery and contact
 

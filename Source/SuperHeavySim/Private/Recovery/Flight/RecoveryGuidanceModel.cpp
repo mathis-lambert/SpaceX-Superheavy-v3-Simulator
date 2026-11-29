@@ -1,5 +1,6 @@
 #include "Recovery/Flight/RecoveryGuidanceModel.h"
 #include "Recovery/Flight/RecoveryAtmosphere.h"
+#include "Recovery/Flight/RecoverySeparationModel.h"
 #include "Recovery/Shared/FlightGeometry.h"
 
 void FRecoveryGuidanceModel::Guide(const FRecoveryDynamicsState& Dynamics,const FRecoveryDynamicsCommand& External,double Dt)
@@ -31,9 +32,22 @@ void FRecoveryGuidanceModel::Guide(const FRecoveryDynamicsState& Dynamics,const 
         State.Command.EngineCount=33; ForceAccel=TargetUp*Load;
         if(State.PhaseTimeS>=Config.AscentDurationS || Dynamics.PropellantKg<Config.LandingReserveKg+Config.BoostbackReserveKg)
         {
-            State.bSeparationRequested=true;
+            // Hot staging: the upper stage ignites while still attached.
+            State.bHotStageIgnition=true;
             Transition(ERecoveryPhase::Separation,ERecoveryGuidanceReason::Separation);
         }
+    }
+    if(State.Phase==ERecoveryPhase::Separation && !External.bSeparated)
+    {
+        // Five inner engines hold the stack axis until upper-stage thrust is
+        // established; the mechanical release then shuts them down.
+        TargetUp=Body.Rotation.GetUpVector();
+        State.Command.EngineCount=RecoveryActuators::HotStageEngineCount;
+        ForceAccel=TargetUp*(RecoveryActuators::HotStageEngineCount*AvailablePerEngine/State.Navigation.MassKg);
+        if(Dynamics.AttachedUpperStageThrustN>=RecoverySeparation::HotStageReleaseThrustFraction*6*Config.UpperStageEngineThrustN)
+            State.bSeparationRequested=true;
+        State.Command.ThrustAccelerationMps2=ForceAccel;State.Command.TargetUpWorld=TargetUp;
+        return;
     }
     if(State.Phase==ERecoveryPhase::Separation || State.Phase==ERecoveryPhase::Boostback)
     {

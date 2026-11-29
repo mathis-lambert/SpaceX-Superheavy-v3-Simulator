@@ -10,7 +10,7 @@
 
 void ASuperHeavyRecoveryDirector::UpdateMass()
 {
-    const auto Properties=RecoveryMass::Booster(*RuntimeProfile,PropellantKg,RcsPropellantKg,!bSeparated);
+    const auto Properties=RecoveryMass::Booster(*RuntimeProfile,PropellantKg,RcsPropellantKg,!bSeparated,UpperStageFuelConsumedKg);
     MassKg=Properties.MassKg;
     RecoveryMass::Apply(*Body,Properties,BaseOffsetM);
 }
@@ -24,7 +24,7 @@ void ASuperHeavyRecoveryDirector::UpdateNavigation()
     FRecoveryBodyKinematics Kinematics;
     Kinematics.OriginM=Body->GetComponentLocation()/100.;Kinematics.Rotation=Body->GetComponentQuat();
     Kinematics.VelocityMps=Body->GetPhysicsLinearVelocity()/100.;Kinematics.AngularVelocityWorldRadS=Body->GetPhysicsAngularVelocityInRadians();
-    const auto N=RecoveryNavigation::Evaluate(GuidanceConfiguration,Kinematics,PropellantKg,RcsPropellantKg,bSeparated,Experiment);
+    const auto N=RecoveryNavigation::Evaluate(GuidanceConfiguration,Kinematics,PropellantKg,RcsPropellantKg,bSeparated,UpperStageFuelConsumedKg,Experiment);
     BasePositionM=N.BasePositionM;
     VelocityMps=N.VelocityMps;
     AltitudeM=N.AltitudeM;
@@ -118,6 +118,9 @@ void ASuperHeavyRecoveryDirector::WriteResult(bool bSuccess,const FString& Reaso
     Result->SetNumberField(TEXT("ascent_max_q_pa"),AscentMaxDynamicPressurePa);
     Result->SetNumberField(TEXT("return_max_q_pa"),ReturnMaxDynamicPressurePa);
     Result->SetNumberField(TEXT("return_peak_aero_deceleration_g"),ReturnPeakAeroDecelerationG);
+    Result->SetNumberField(TEXT("hot_stage_attached_s"),DynamicsState.HotStageAttachedSeconds);
+    Result->SetNumberField(TEXT("hot_stage_peak_plume_load_n"),DynamicsState.PeakStagePlumeLoadN);
+    Result->SetNumberField(TEXT("upper_stage_hot_stage_burned_kg"),DynamicsState.UpperStageBurnedKg);
     Result->SetNumberField(TEXT("peak_speed_mps"),PeakSpeedMps);
     Result->SetNumberField(TEXT("peak_downrange_m"),PeakDownrangeM);
     Result->SetNumberField(TEXT("capture_heading_error_deg"),CaptureHeadingAtLatch);

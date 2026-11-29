@@ -8,7 +8,7 @@
 void ASuperHeavyRecoveryDirector::InitializeDynamics()
 {
     DynamicsState=FRecoveryDynamicsState();
-    DynamicsState.Mass=RecoveryMass::Booster(*RuntimeProfile,PropellantKg,RcsPropellantKg,!bSeparated);
+    DynamicsState.Mass=RecoveryMass::Booster(*RuntimeProfile,PropellantKg,RcsPropellantKg,!bSeparated,UpperStageFuelConsumedKg);
     DynamicsState.PropellantKg=PropellantKg;DynamicsState.RcsPropellantKg=RcsPropellantKg;
     auto Configuration=URecoveryPhysicsComponent::BuildGuidanceConfiguration(*RuntimeProfile);
     Configuration.CaptureWorldM=CaptureWorldM;Configuration.LaunchWorldM=LaunchWorldM;

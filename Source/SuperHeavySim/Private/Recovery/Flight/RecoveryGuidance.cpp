@@ -9,7 +9,7 @@ const TCHAR* RecoveryGuidanceReasonText(ERecoveryGuidanceReason Reason)
     case ERecoveryGuidanceReason::AlternateSelected:return TEXT("Tower recovery abandoned / offshore diversion");
     case ERecoveryGuidanceReason::EmergencyContact:return TEXT("Emergency surface contact / tower mission not recovered");
     case ERecoveryGuidanceReason::ImpactMitigation:return TEXT("No reachable offshore candidate / braking to reduce impact");
-    case ERecoveryGuidanceReason::Separation:return TEXT("MECO / stage separation / return attitude");
+    case ERecoveryGuidanceReason::Separation:return TEXT("Hot staging / 5 inner engines until Starship ignition / separation");
     case ERecoveryGuidanceReason::Boostback:return TEXT("13-engine boostback / solving ballistic return");
     case ERecoveryGuidanceReason::Coast:return TEXT("Boostback cutoff / unpowered coast to apogee");
     case ERecoveryGuidanceReason::ReserveDepleted:return TEXT("Boostback depleted landing reserve");

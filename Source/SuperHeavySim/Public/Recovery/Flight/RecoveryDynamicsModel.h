@@ -13,7 +13,7 @@ struct FRecoveryDynamicsConfiguration
 {
     TSharedPtr<const FRecoveryWaterMap,ESPMode::ThreadSafe> WaterMap;
     FRecoveryEngineParameters Engines;
-    double DryMassKg=0,UpperStageMassKg=0,MixtureRatio=0,OxygenDensityKgM3=0,MethaneDensityKgM3=0;
+    double DryMassKg=0,UpperStageMassKg=0,UpperStageEngineThrustN=0,MixtureRatio=0,OxygenDensityKgM3=0,MethaneDensityKgM3=0;
     double OxygenTankBottomM=0,MethaneTankBottomM=0;
     double EngineThrustN=0,SpecificImpulseSeaLevelS=0,SpecificImpulseVacuumS=0;
     double ReactionControlTorqueNm=0,ReactionValveTimeConstantS=0;
@@ -70,8 +70,19 @@ struct FRecoveryDynamicsState
     double PeakEngineForceRatio=0,PeakGimbalDeg=0;
     double MinimumStepS=TNumericLimits<double>::Max(),MaximumStepS=0;
     double SubmergedVolumeM3=0;
+    // Hot staging: attached upper-stage thrust and its later exhaust load on the interstage.
+    double UpperStageBurnedKg=0,AttachedUpperStageThrustN=0,StagePlumeLoadN=0;
+    double HotStageAttachedSeconds=0,PeakStagePlumeLoadN=0;
     bool bWaterContact=false;
     uint64 Steps=0;
+};
+
+/** Upper-stage loads the solver adapter resolves for the booster's next step. */
+struct FRecoveryStagingLoad
+{
+    double UpperStageBurnedKg=0;
+    double AttachedThrustN=0;
+    FVector PlumeForceWorldN=FVector::ZeroVector;
 };
 
 /** Value-only inner flight model. It calculates forces but never integrates or sets a pose. */
@@ -81,11 +92,13 @@ public:
     void Reset(const FRecoveryDynamicsConfiguration& Configuration,const TArray<FRecoveryEngineState>& EngineGeometry,
         double PropellantKg,double RcsPropellantKg);
     void Step(const FRecoveryBodyKinematics& Body,const FRecoveryDynamicsCommand& Command,double Dt);
+    void SetStagingLoad(const FRecoveryStagingLoad& Load) { Staging=Load;State.UpperStageBurnedKg=Load.UpperStageBurnedKg; }
     const FRecoveryDynamicsState& GetState() const { return State; }
 private:
     FRecoveryDynamicsConfiguration Config;
     FRecoveryDynamicsState State;
     FVector BaseM=FVector::ZeroVector;
+    FRecoveryStagingLoad Staging;
     FVector WindAt(double Height,const FRecoveryDynamicsCommand& Command) const;
     FVector AttitudeMoment(const FRecoveryDynamicsCommand& Command,double Gain,double Damping) const;
     void AddForce(ERecoveryForceKind Kind,int32 Index,const FVector& ForceN,const FVector& PointM);
@@ -93,4 +106,5 @@ private:
     void Aerodynamics(const FRecoveryDynamicsCommand& Command,double Height,double Mach,double Dt);
     void ReactionControl(const FRecoveryDynamicsCommand& Command,const FVector& RequestedMoment,double Dt);
     void Propulsion(const FRecoveryDynamicsCommand& Command,double Dt);
+    void StagingLoads(const FRecoveryDynamicsCommand& Command,double Dt);
 };

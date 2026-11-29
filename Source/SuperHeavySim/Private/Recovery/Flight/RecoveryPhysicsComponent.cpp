@@ -123,6 +123,21 @@ class FRecoveryPhysicsCallback : public Chaos::TSimCallbackObject<FRecoveryDynam
         Command.bSeparated=UpperStage.GetState().bSeparated;
         if(Input->Command.bExternalFlightFixture)Command.bSeparated=Input->Command.bSeparated;
         Guidance.Step(Body,Model.GetState(),Command,GetDeltaTime_Internal());
+        FRecoveryStagingLoad Staging;
+        if(!UpperStage.GetState().bSeparated && Guidance.GetState().bHotStageIgnition)
+            Staging.AttachedThrustN=UpperStage.StepAttached(GetDeltaTime_Internal());
+        else if(UpperStage.GetState().bSeparated && StageHandle)
+        {
+            // Axial gap from the booster interface to the upper-stage nozzle plane.
+            const FVector StageUp=StageHandle->R().GetUpVector();
+            const FVector StageBase=StageHandle->X()/100.-StageUp*FlightGeometry::UpperStageCentreFromBaseM;
+            const FVector Interface=Body.OriginM+Body.Rotation.GetUpVector()*(FlightGeometry::UpperStageBaseHeightM-FlightGeometry::BoosterBaseOffsetM);
+            const double Gap=FVector::DotProduct(StageBase-Interface,StageUp);
+            Staging.PlumeForceWorldN=-StageUp*RecoverySeparation::PlumeLoadN(UpperStage.GetState().ThrustN,Gap);
+        }
+        // Attached-stack accounting freezes at release; later burns belong to the free stage.
+        Staging.UpperStageBurnedKg=UpperStage.GetState().bSeparated?Model.GetState().UpperStageBurnedKg:UpperStage.GetState().FuelConsumedKg;
+        Model.SetStagingLoad(Staging);
         Model.Step(Body,Guidance.GetState().Command,GetDeltaTime_Internal());
         const auto& State=Model.GetState();
         ApplyLoads(Handle,Body,State.Mass,FlightGeometry::BoosterBaseOffsetM,State.Forces,Input->WorldGravityMps2);
@@ -299,7 +314,7 @@ FRecoveryDynamicsConfiguration URecoveryPhysicsComponent::BuildConfiguration(con
     C.WaterMap=FRecoveryWaterMap::Load();
     C.Engines.MinimumThrottle=P.MinimumThrottle;C.Engines.OpeningTimeConstantS=P.ThrottleTimeConstant;
     C.Engines.ShutdownTimeS=P.EngineShutdownTimeS;C.Engines.MaximumGimbalDeg=P.MaxGimbalDeg;C.Engines.GimbalRateDegS=P.GimbalRateDegS;
-    C.DryMassKg=P.DryMassKg;C.UpperStageMassKg=P.UpperStageMassKg;C.MixtureRatio=P.MixtureRatio;
+    C.DryMassKg=P.DryMassKg;C.UpperStageMassKg=P.UpperStageMassKg;C.UpperStageEngineThrustN=P.UpperStageEngineThrustN;C.MixtureRatio=P.MixtureRatio;
     C.OxygenDensityKgM3=P.OxygenDensityKgM3;C.MethaneDensityKgM3=P.MethaneDensityKgM3;
     C.OxygenTankBottomM=P.OxygenTankBottomM;C.MethaneTankBottomM=P.MethaneTankBottomM;
     C.EngineThrustN=P.EngineThrustN;C.SpecificImpulseSeaLevelS=P.SpecificImpulseSeaLevelS;C.SpecificImpulseVacuumS=P.SpecificImpulseVacuumS;

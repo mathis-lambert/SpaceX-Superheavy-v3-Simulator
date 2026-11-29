@@ -20,8 +20,8 @@ void URecoveryForceDisplayComponent::TickComponent(float Dt,ELevelTick Type,FAct
     // artwork scale must never be applied a second time when rebasing them.
     const FTransform Current(D->GetBody()->GetComponentQuat(),D->GetBody()->GetComponentLocation());
     const auto& Previous=D->GetForceFrame();
-    static const FColor Colors[]={FColor::Cyan,FColor(195,130,255),FColor(255,170,55),FColor::Yellow,FColor(145,225,255),FColor::White,FColor(70,175,255)};
-    static_assert(UE_ARRAY_COUNT(Colors)==int(ERecoveryForceKind::Water)+1);
+    static const FColor Colors[]={FColor::Cyan,FColor(195,130,255),FColor(255,170,55),FColor::Yellow,FColor(145,225,255),FColor::White,FColor(70,175,255),FColor(255,95,95)};
+    static_assert(UE_ARRAY_COUNT(Colors)==int(ERecoveryForceKind::Staging)+1);
     for(const auto& Sample:D->GetAppliedForces())
     {
         const double Magnitude=Sample.ForceN.Size();

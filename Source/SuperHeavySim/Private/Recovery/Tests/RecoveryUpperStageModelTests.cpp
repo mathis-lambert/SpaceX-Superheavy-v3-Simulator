@@ -86,4 +86,43 @@ bool FRecoverySeparationTransferTest::RunTest(const FString&)
     }
     return true;
 }
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FRecoveryHotStagingTest,"Recovery.Physics.HotStaging",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FRecoveryHotStagingTest::RunTest(const FString&)
+{
+    const auto& C=*GetDefault<USuperHeavyRecoveryProfile>();
+    // Attached ignition burns real upper-stage propellant and reaches the release threshold.
+    FRecoveryUpperStageConfiguration Stage;Stage.DryMassKg=C.UpperStageDryMassKg;
+    Stage.InitialFuelKg=C.UpperStageMassKg-C.UpperStageDryMassKg;Stage.EngineThrustN=C.UpperStageEngineThrustN;Stage.SpecificImpulseS=C.UpperStageIspS;
+    FRecoveryUpperStageModel Model;Model.Reset(Stage);
+    double Seconds=0,Thrust=0;
+    while(Thrust<RecoverySeparation::HotStageReleaseThrustFraction*6*C.UpperStageEngineThrustN && Seconds<5)
+    {Thrust=Model.StepAttached(1./120.);Seconds+=1./120.;}
+    TestTrue(TEXT("Upper stage reaches release thrust within a second"),Seconds>.1 && Seconds<1.);
+    const double Burned=Model.GetState().FuelConsumedKg;
+    TestTrue(TEXT("Attached burn consumes upper-stage propellant"),Burned>100 && FMath::IsNearlyEqual(Model.GetState().Mass.MassKg,C.UpperStageMassKg-Burned,1.e-6));
+    TestTrue(TEXT("Attached burn applies no free-body loads"),Model.GetState().Forces.IsEmpty());
+    // The attached stack and the released pair account for the same mass.
+    const auto Before=RecoveryMass::Booster(C,480000,5000,true,Burned);
+    const auto Booster=RecoveryMass::Booster(C,480000,5000,false);
+    TestTrue(TEXT("Stack mass removes hot-stage propellant"),FMath::IsNearlyEqual(Before.MassKg,Booster.MassKg+Model.GetState().Mass.MassKg,1.e-6));
+    FRecoveryBodyKinematics Body;Body.OriginM=FVector(45000,6000,75000);Body.VelocityMps=FVector(1400,30,950);
+    const auto Split=RecoverySeparation::Split(Body,Before,Booster,Model.GetState().Mass);
+    TestTrue(TEXT("Hot-stage split conserves momentum"),Split.LinearMomentumRelativeError<1.e-12);
+    // Exhaust load decays with the opening gap and vanishes beyond the cutoff.
+    const double Rated=6*C.UpperStageEngineThrustN;
+    TestTrue(TEXT("Plume load at contact is the estimated fraction"),FMath::IsNearlyEqual(RecoverySeparation::PlumeLoadN(Rated,0),Rated*RecoverySeparation::PlumeLoadFraction));
+    TestTrue(TEXT("Plume load decays with gap"),RecoverySeparation::PlumeLoadN(Rated,30)<RecoverySeparation::PlumeLoadN(Rated,10));
+    TestEqual(TEXT("No plume load beyond the cutoff"),RecoverySeparation::PlumeLoadN(Rated,RecoverySeparation::PlumeCutoffGapM+1),0.);
+    TestEqual(TEXT("No plume load without thrust"),RecoverySeparation::PlumeLoadN(0,5),0.);
+    // Five engines: the centre three and one opposed inner-ring pair.
+    TArray<FRecoveryEngineState> Engines;
+    for(int32 I=0;I<33;++I){FRecoveryEngineState E;E.bCentral=I<3;E.bGimballed=I<13;E.bHotStage=I==3 || I==8;Engines.Add(E);}
+    int32 Lit=0;bool OnlySelected=true;
+    for(int32 I=0;I<Engines.Num();++I)if(RecoveryActuators::EngineRequested(Engines[I],I,RecoveryActuators::HotStageEngineCount,INDEX_NONE))
+    {++Lit;OnlySelected&=Engines[I].bCentral || Engines[I].bHotStage;}
+    TestEqual(TEXT("Hot staging lights five engines"),Lit,RecoveryActuators::HotStageEngineCount);
+    TestTrue(TEXT("Hot staging uses centre and selected inner engines"),OnlySelected);
+    return true;
+}
 #endif
