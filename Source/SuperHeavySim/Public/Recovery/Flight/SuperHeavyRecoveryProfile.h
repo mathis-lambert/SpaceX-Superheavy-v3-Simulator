@@ -24,8 +24,8 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Tanks | Estimated") double OxygenTankBottomM = 3;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Tanks | Estimated") double MethaneTankBottomM = 42.5;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Propulsion | Published") double EngineThrustN = 2451662.5;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Propulsion | Estimated") double SpecificImpulseSeaLevelS = 327;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Propulsion | Estimated") double SpecificImpulseVacuumS = 350;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Propulsion | Published") double SpecificImpulseSeaLevelS = 330;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Propulsion | Published") double SpecificImpulseVacuumS = 350;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Propulsion | Estimated") double MinimumThrottle = 0.3;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Propulsion | Estimated") double LandingReserveKg = 75000;
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Guidance | Estimated") double BoostbackReserveKg = 400000;

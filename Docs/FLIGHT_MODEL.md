@@ -2,6 +2,24 @@
 
 Current source model: 0.1.0-alpha.11. Chaos integrates the rigid bodies. Guidance commands bounded actuators; presentation reads their resulting physical state. Starship becomes an independent physical body at separation. The default return near 97 km is an estimated scenario, not a telemetry replay.
 
+## Vehicle generation
+
+The simulator models Super Heavy Block 3 (V3): the `Superheavy-V3` reference mesh,
+33 Raptor 3 engines, three grid fins in a 90/90/180 arrangement, an integrated
+hot-staging interstage and five-engine hot staging. Published values used as-is:
+3,650 t booster propellant, 250 tf Raptor 3 sea-level thrust, 330 s / 350 s
+sea-level / vacuum specific impulse
+([Super Heavy](https://en.wikipedia.org/wiki/SpaceX_Super_Heavy),
+[Raptor](https://en.wikipedia.org/wiki/SpaceX_Raptor)). Dry mass, tank geometry,
+aerodynamic coefficients, Starship mass and thrust, actuator limits and reserves
+are estimates and are labelled as such in `SuperHeavyRecoveryProfile`.
+
+Lower boostback reserves were evaluated: 330-360 t return with 25-95 t of propellant
+and a lower 115-150 kPa return dynamic pressure, but some crosswind approaches then
+exceed the capture acceptance limits (slow-approach time or support drift) at one or
+more control cadences. The 400 t default is retained until terminal guidance is
+robust to the lighter landing mass.
+
 ## Configuration and units
 
 `DA_RecoveryMission` configures the mission in metres, kilograms, seconds and newtons. The Unreal boundary converts position/force to centimetre units and inertia/torque to squared units. Spherical altitude, radial gravity and local vertical use the geographic Earth. The atmospheric layers have their own standard geopotential reference radius; that is not a second rendered Earth radius.
@@ -88,7 +106,7 @@ Linear and angular momentum mismatches are recorded before subsequent engine int
 
 The corridor changes guidance demands, not vehicle pose. The controller can fail. Trajectory timing and dynamic pressure still need calibration; a successful catch alone does not validate them.
 
-Measured catch fittings sit approximately at `(±4.99, 0.0079, 62.7978)` metres from the booster base. Required heading is 90° relative to the tower. Launch and catch share an axis 24 m in front of the tower. The reference mesh, three-fin arrangement and generation labels still need one consistent documented vehicle-generation decision.
+Measured catch fittings sit approximately at `(±4.99, 0.0079, 62.7978)` metres from the booster base. Required heading is 90° relative to the tower. Launch and catch share an axis 24 m in front of the tower.
 
 Two fitting collision boxes are welded into the booster body. Arm and rail colliders obstruct it. A slow, correctly aligned first support contact shuts off engine and attitude commands; residual thrust follows finite valve closure. Capture requires both supports to settle, followed by eight seconds of passive support. There is no pose snap, velocity reset, active holding force or added catch constraint. Incorrect alignment and lateral impacts remain collisions.
 
