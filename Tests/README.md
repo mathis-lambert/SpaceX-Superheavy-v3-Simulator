@@ -47,6 +47,17 @@ emergency, ground sequence, photography, startup and marine scripts exercise
 separate scenarios. `Unreal/Packaging/test_windows_package.ps1` checks the actual packaged binary.
 They retain their current report contracts and are not Gauntlet tests.
 
+`Unreal/Flight/test_dispersion_campaign.ps1` runs a Monte Carlo campaign: each
+headless flight draws seeded dispersions (wind, dry mass, thrust, Isp, aerodynamic
+coefficients, Starship loading, temperature and navigation noise) through
+`-RecoveryDispersionSeed=N`. It writes `<Prefix>-<Scenario>-campaign.json` with the
+capture rate, margin percentiles and every failure's seed and draw. Rerun one seed
+to reproduce a failure. `-MinimumSuccessRate` turns the rate into a gate.
+
+```powershell
+./Tests/Unreal/Flight/test_dispersion_campaign.ps1 -Runs 100 -Scenario Crosswind -Parallel 4
+```
+
 For a focused UI check:
 
 ```powershell

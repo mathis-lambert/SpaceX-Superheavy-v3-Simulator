@@ -67,6 +67,7 @@ void ASuperHeavyRecoveryDirector::BeginPlay()
     if(!Tower) Tower=GetWorld()->SpawnActor<ASuperHeavyLaunchTower>();
     bExitAfterTest=FParse::Param(FCommandLine::Get(),TEXT("RecoveryAutoExit"));
     FParse::Value(FCommandLine::Get(),TEXT("RecoveryReportName="),ReportName);
+    FParse::Value(FCommandLine::Get(),TEXT("RecoveryDispersionSeed="),DispersionSeed);
     FString TestScenario;
     if(FParse::Value(FCommandLine::Get(),TEXT("RecoveryScenario="),TestScenario))
         ScenarioIndex=TestScenario==TEXT("Crosswind") ? 1 : TestScenario==TEXT("Offset") ? 2 : 0;
@@ -153,6 +154,8 @@ void ASuperHeavyRecoveryDirector::SelectScenario(int32 Index)
     ScenarioName=ScenarioIndex==1 ? TEXT("Crosswind") : ScenarioIndex==2 ? TEXT("Offset") : TEXT("Nominal");
     if(ScenarioIndex==1) RuntimeProfile->WindVelocityMps=FVector(0,14,0);
     if(ScenarioIndex==2) { RuntimeProfile->DryMassKg*=1.05; }
+    Dispersion=DispersionSeed>0?FRecoveryDispersion::Draw(DispersionSeed):FRecoveryDispersion();
+    if(DispersionSeed>0)Dispersion.Apply(*RuntimeProfile);
     // One launch/catch axis. The mount is directly between the tower arms.
     RuntimeProfile->LaunchOffsetM.X=Tower->CaptureOffsetM.X;
     RuntimeProfile->LaunchOffsetM.Y=Tower->CaptureOffsetM.Y;

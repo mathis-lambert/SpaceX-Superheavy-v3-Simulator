@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "Recovery/Flight/SuperHeavyRecoveryProfile.h"
 #include "Recovery/Flight/RecoveryActuators.h"
+#include "Recovery/Flight/RecoveryDispersion.h"
 #include "Recovery/Flight/RecoveryGuidanceModel.h"
 #include "Recovery/Flight/RecoveryUpperStageModel.h"
 #include "Recovery/Flight/RecoveryFlightPhase.h"
@@ -164,6 +165,9 @@ private:
     double CaptureErrorAtLatch=0, CaptureSpeedAtLatch=0, CaptureTiltAtLatch=0;
     bool bExitAfterTest=false, bResultWritten=false, bInitialized=false;
     int32 ScenarioIndex=0;
+    // Monte Carlo campaigns pass -RecoveryDispersionSeed=N; zero keeps the authored profile.
+    int32 DispersionSeed=0;
+    FRecoveryDispersion Dispersion;
     FString Csv;
     FString ReportName;
     TArray<FVector2D> Trace;
