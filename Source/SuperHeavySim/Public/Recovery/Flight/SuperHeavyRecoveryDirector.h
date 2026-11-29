@@ -66,7 +66,9 @@ public:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Telemetry") double LandingIgnitionAltitudeM=0;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Telemetry") double UnpoweredSeconds=0;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Telemetry") double BoostbackIgnitionAltitudeM=0;
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Telemetry") double PeakDynamicPressurePa=0;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Telemetry") double AscentMaxDynamicPressurePa=0;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Telemetry") double ReturnMaxDynamicPressurePa=0;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Telemetry") double ReturnPeakAeroDecelerationG=0;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Telemetry") double CatchLugErrorM=0;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Telemetry") FVector GridFinAnglesDeg=FVector::ZeroVector;
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Telemetry") FVector PredictedImpactM=FVector::ZeroVector;

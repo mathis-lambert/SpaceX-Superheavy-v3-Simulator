@@ -96,6 +96,6 @@ covered by this booster model.
 
 ## Verification and code boundary
 
-The same force/mass model runs without rendering. Unit checks cover the final-fuel impulse budget, engine moment allocation and separation mass/first-moment/inertia consistency. Flight reports include actuator limits, separation momentum errors, ground-supply balance and passive catch results. Integration tests vary scenario and timestep; see [validation evidence](VALIDATION.md).
+The same force/mass model runs without rendering. Unit checks cover the final-fuel impulse budget, engine moment allocation and separation mass/first-moment/inertia consistency. Flight reports include actuator limits, separate ascent and post-separation maximum dynamic pressure, peak return aerodynamic deceleration, separation momentum errors, ground-supply balance and passive catch results. Integration tests vary scenario and timestep; see [validation evidence](VALIDATION.md).
 
 Only initialization/reset, scenario fixtures and separation initial-state transport may set physical state directly. Presentation may set decorative meshes, camera transforms and Blueprint actuator artwork. It does not command the flight body. The [NASA POST2 architecture](https://www.nasa.gov/post2/overview/) and [NESC two-stage check cases](https://nescacademy.nasa.gov/flightsim/2015/bodies) are methodological references; this project has not completed their independent validation suite.

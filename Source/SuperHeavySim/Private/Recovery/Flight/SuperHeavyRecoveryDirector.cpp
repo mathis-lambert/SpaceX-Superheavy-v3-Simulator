@@ -172,7 +172,8 @@ void ASuperHeavyRecoveryDirector::SelectScenario(int32 Index)
     InitializeFlightCsv();
     Trace.Reset(); PhaseEvents.Reset();
     MainFuelConsumedKg=0; SeparationMassKg=0; CaptureHeadingAtLatch=0; CaptureLugAtLatch=0;
-    LandingIgnitionAltitudeM=0; UnpoweredSeconds=0; BoostbackIgnitionAltitudeM=0; PeakDynamicPressurePa=0;
+    LandingIgnitionAltitudeM=0; UnpoweredSeconds=0; BoostbackIgnitionAltitudeM=0;
+    AscentMaxDynamicPressurePa=0; ReturnMaxDynamicPressurePa=0; ReturnPeakAeroDecelerationG=0;
     LandingBurnSeconds=0; BoostbackSeconds=0; FinControlSeconds=0; PeakDownrangeM=0; PeakSpeedMps=0;
     bUnpoweredViolation=false; GridFinAnglesDeg=FVector::ZeroVector; AeroForceN=FVector::ZeroVector;
     bContactShutdown=false;SupportContactCount=0;SupportImpulseNs=FVector2D::ZeroVector;

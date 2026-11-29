@@ -40,7 +40,12 @@ void ASuperHeavyRecoveryDirector::UpdateNavigation()
     HeadingErrorDeg=N.HeadingErrorDeg;
     CatchLugErrorM=N.CatchLugErrorM;
     BrakingDistanceM=N.BrakingDistanceM;
-    PeakDynamicPressurePa=FMath::Max(PeakDynamicPressurePa,DynamicPressurePa);
+    if(bSeparated)
+    {
+        ReturnMaxDynamicPressurePa=FMath::Max(ReturnMaxDynamicPressurePa,DynamicPressurePa);
+        if(MassKg>0)ReturnPeakAeroDecelerationG=FMath::Max(ReturnPeakAeroDecelerationG,AeroForceN.Size()/(MassKg*9.80665));
+    }
+    else AscentMaxDynamicPressurePa=FMath::Max(AscentMaxDynamicPressurePa,DynamicPressurePa);
     PeakSpeedMps=FMath::Max(PeakSpeedMps,VelocityMps.Size());
     PeakDownrangeM=FMath::Max(PeakDownrangeM,FVector2D(BasePositionM-LaunchWorldM).Size());
 }
@@ -110,7 +115,9 @@ void ASuperHeavyRecoveryDirector::WriteResult(bool bSuccess,const FString& Reaso
     Result->SetNumberField(TEXT("first_contact_tilt_deg"),GuidanceState.FirstContactTiltDeg);
     Result->SetNumberField(TEXT("first_contact_angular_speed_deg_s"),GuidanceState.FirstContactAngularSpeedDegS);
     Result->SetNumberField(TEXT("low_slow_approach_seconds"),GuidanceState.LowSlowApproachSeconds);
-    Result->SetNumberField(TEXT("peak_q_pa"),PeakDynamicPressurePa);
+    Result->SetNumberField(TEXT("ascent_max_q_pa"),AscentMaxDynamicPressurePa);
+    Result->SetNumberField(TEXT("return_max_q_pa"),ReturnMaxDynamicPressurePa);
+    Result->SetNumberField(TEXT("return_peak_aero_deceleration_g"),ReturnPeakAeroDecelerationG);
     Result->SetNumberField(TEXT("peak_speed_mps"),PeakSpeedMps);
     Result->SetNumberField(TEXT("peak_downrange_m"),PeakDownrangeM);
     Result->SetNumberField(TEXT("capture_heading_error_deg"),CaptureHeadingAtLatch);
